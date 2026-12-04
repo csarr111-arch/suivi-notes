@@ -1059,12 +1059,13 @@ const th=M.H.map((h,i)=>`<th class="${M.lf(i)?"l":""}">${esc(h)}</th>`).join("")
 tb=M.B.map(r=>`<tr class="${r.k=="sh"?"sh":r.k?"ft":r.id!=null?"lk":""}"${!r.k&&r.id!=null?` onclick="openSch('${r.id}')"`:""}>${r.c.map((v,i)=>{const L=M.lf(i);return`<td class="${L?"l":""}"${r.k&&i==M.tc?' style="text-align:center"':""}>${r.k=="sh"||(r.k&&i==M.bi)?"<b>"+esc(v)+"</b>":(tx&&i==7&&v!=="")?f1(v)+" %":esc(v)}</td>`}).join("")}</tr>`).join("");
 $("#vw").innerHTML=`<div class="dash-head"><div><span class="dash-eyebrow">ADMINISTRATEUR PRINCIPAL</span><h2>Listes et exports</h2><p>${tx?"Taux de réussite de "+ml(MO)+" (changez de mois avec les flèches en haut).":"Effectifs des écoles validées."} ${M.n} école${M.n>1?"s":""}.</p></div><div class="dash-actions"><button class="btn pr" onclick="lxXls()" ${M.n?"":"disabled"}>${ic("down")} Excel</button><button class="btn" onclick="lxPdf()" ${M.n?"":"disabled"}>${ic("down")} PDF</button></div></div><div class="tbr"><div class="seg">${LXT.map(x=>`<button class="${t==x[0]?"on":""}" onclick="LX.t='${x[0]}';lxDraw()">${x[1]}</button>`).join("")}</div>${fl}</div>${M.n?`<div class="tw"><table><tr>${th}</tr>${tb}</table></div>`:empty("Aucune école","Aucune école ne correspond à cette liste pour "+ml(MO)+".","","school")}`}
 async function lxPdf(){try{const M=lxModel(),t=LX.t,lab=LXT.find(x=>x[0]==t)[1],tx=M.tx,cen=t=="cen";if(!M.n)return toast("Aucune école dans cette liste.","er");
+const ch=await modal({t:"Télécharger le PDF",b:'<p>Afficher les numéros de téléphone dans le PDF ?</p><select id="tp"><option value="0">Sans téléphone (pour les partages groupés)</option><option value="1">Avec téléphone</option></select>',ok:"Télécharger",val:m=>m.querySelector("#tp").value});if(!ch)return;const wp=ch=="1",pi=cen?2:M.H.length-1;
 const R=lxList(),eff=R.reduce((a,r)=>a+r.t,0),flt=t=="cod"&&LX.c?"CODEC "+LX.c:t=="dis"&&LX.d?"District "+LX.d:t=="cen"&&LX.z?"Centre "+LX.z:"";
-const KK=[],body=M.B.map(r=>{KK.push(r.k);const c=r.c.map(v=>pt(v));
-if(cen){if(r.k=="hd")return[{content:c[0],colSpan:3},"Effectif : "+c[3]];if(r.k=="tot")return[{content:c[0],colSpan:3},c[3]];return c}
+const KK=[],body=M.B.map(r=>{KK.push(r.k);const c=r.c.map(v=>pt(v));if(!wp)c.splice(pi,1);
+if(cen){const e=c[c.length-1],sp=wp?3:2;if(r.k=="hd")return[{content:c[0],colSpan:sp},"Effectif : "+e];if(r.k=="tot")return[{content:c[0],colSpan:sp},e];return c}
 if(r.k=="sub"||r.k=="tot")return[{content:c[1],colSpan:4},...c.slice(4)];
 if(tx&&r.c[7]!=="")c[7]=f1(r.c[7])+" %";return c});
-const w=cen?[92,50,24,20]:tx?[10,52,34,34,16,16,16,20,46,28]:[10,58,36,36,16,16,16,48,30],cs={};M.H.forEach((h,i)=>cs[i]={cellWidth:w[i],halign:M.lf(i)?"left":"center"});
+const w=cen?[92,50,24,20]:tx?[10,52,34,34,16,16,16,20,46,28]:[10,58,36,36,16,16,16,48,30],cs={};if(!wp)w[cen?0:pi-1]+=w[pi];{let j=0;M.H.forEach((h,i)=>{if(!wp&&i==pi)return;cs[j++]={cellWidth:w[i],halign:M.lf(i)?"left":"center"}})}
 const fn="Liste_"+fslug(lab)+(tx?"_"+MO:"")+".pdf";
 await dlPdf(fn,!cen,doc=>{pdfHead(doc);const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
 pTx(doc,"LISTE DES ÉCOLES",W/2,16+HO,{b:1,s:16,c:1});
@@ -1078,15 +1079,27 @@ if(k=="hd"){st.fillColor=[35,95,70];st.textColor=255;st.fontStyle="bold"}
 else if(k=="sh"){st.fillColor=[228,243,234];st.fontStyle="bold"}
 else if(k=="sub"){st.fillColor=[232,243,236];st.fontStyle="bold"}
 else if(k=="tot"){st.fillColor=[210,232,218];st.fontStyle="bold"}
-if((k=="hd"||k=="sub"||k=="tot")&&d.column.index==0)st.halign="left";
+if((k=="hd"||k=="sub"||k=="tot")&&d.column.index==0)st.halign=cen?"center":"left";
 if(tx&&!k&&d.column.index==7){const v=parseFloat(String(M.B[d.row.index].c[7]).replace(",","."));if(!isNaN(v)){st.fontStyle="bold";if(v>=99.999){st.fillColor=rgb("0F5132");st.textColor=255}else if(v>=50)st.fillColor=rgb("DDF4E5");else st.fillColor=rgb("FDE7E4")}}}};
-if(!cen)o.head=[M.H.map(pt)];
+if(!cen)o.head=[M.H.filter((h,i)=>wp||i!=pi).map(pt)];
 doc.autoTable(o);
 let y=doc.lastAutoTable.finalY+9;if(y>H-40){doc.addPage();y=16}
 if(tx){pTx(doc,"Taux de réussite de "+ml(MO)+"  ·  vert : 50 % et plus  ·  rouge : moins de 50 %",12,y,{s:8});y+=10}
 pdfSignR(doc,y,SIGN_IEF,"")});
 toast("Liste PDF générée.")}catch(e){toast(e.message||"Génération impossible.","er")}}
-async function lxXls(){const M=lxModel(),lab=LXT.find(x=>x[0]==LX.t)[1];await needX();const ws=XLSX.utils.aoa_to_sheet([["IEF DE TIVAOUANE – "+lab.toUpperCase()+(M.tx?" – "+ml(MO):"")],[],M.H,...M.B.map(r=>r.c)]);if(M.mg)ws["!merges"]=M.B.map((r,k)=>({r:r,k:k})).filter(x=>x.r.k=="hd"||x.r.k=="tot").map(x=>({s:{r:x.k+3,c:0},e:{r:x.k+3,c:2}}));ws["!cols"]=M.H.map((h,i)=>({wch:M.wc?M.wc[i]:i==1?34:i==0?5:i<4?22:i<7?10:20}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Liste");XLSX.writeFile(wb,"Liste_"+lab.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"")+(M.tx?"_"+MO:"")+".xlsx");toast("Fichier Excel téléchargé.")}
+async function lxXls(){const M=lxModel(),lab=LXT.find(x=>x[0]==LX.t)[1];try{await needEJ()}catch(e){toast("Mise en forme indisponible (connexion) : fichier simplifié téléchargé.","er");return lxXlsBasic()}
+try{const nc=M.H.length,cen=LX.t=="cen",ln=t=>({style:t,color:{argb:"FF000000"}}),BX={top:ln("thin"),left:ln("thin"),bottom:ln("thin"),right:ln("thin")},fl=h=>({type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h}}),
+wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Liste",{views:[{state:"frozen",ySplit:3,showGridLines:false}],pageSetup:{orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+M.H.forEach((h,i)=>ws.getColumn(i+1).width=M.wc?M.wc[i]:i==1?34:i==0?5:i<4?22:i<7?10:20);
+ws.mergeCells(1,1,1,nc);const t=ws.getCell(1,1);t.value="IEF DE TIVAOUANE – "+lab.toUpperCase()+(M.tx?" – "+ml(MO):"");t.font={name:"Calibri",bold:true,size:14};t.alignment={horizontal:"center",vertical:"middle"};ws.getRow(1).height=26;ws.getRow(2).height=8;
+const put=(r,vals,kind,k)=>{const row=ws.getRow(r);row.height=kind=="H"?36:22;vals.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v===""?null:v;c.border=BX;c.font={name:"Calibri",size:kind=="H"?10:11,bold:kind!=""&&kind!=null};c.alignment={horizontal:M.lf(i)?"left":"center",vertical:"middle",wrapText:true};
+if(kind=="H")c.fill=fl("E4F3EA");else if(kind=="hd"){c.fill=fl("235F46");c.font={name:"Calibri",size:11,bold:true,color:{argb:"FFFFFFFF"}}}else if(kind=="sh")c.fill=fl("E4F3EA");else if(kind=="sub")c.fill=fl("E8F3EC");else if(kind=="tot")c.fill=fl("D2E8DA");
+if(M.tx&&!kind&&i==7&&typeof v=="number"){c.numFmt='0.0" %"';c.font={name:"Calibri",size:11,bold:true};if(v>=99.999){c.fill=fl("0F5132");c.font={name:"Calibri",size:11,bold:true,color:{argb:"FFFFFFFF"}}}else c.fill=fl(v>=50?"DDF4E5":"FDE7E4")}});
+if(cen&&(kind=="H"||kind=="hd"||kind=="tot")){ws.mergeCells(r,1,r,3);const c=row.getCell(1);c.alignment={horizontal:"center",vertical:"middle",wrapText:true};for(let j=1;j<=3;j++)row.getCell(j).border=BX}
+if(cen&&(kind=="H"||kind=="hd"||kind=="tot"||kind=="sh"))row.getCell(4).alignment={horizontal:"center",vertical:"middle"}};
+put(3,M.H,"H");M.B.forEach((r,k)=>put(4+k,r.c,r.k||""));
+const fn="Liste_"+lab.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"")+(M.tx?"_"+MO:"")+".xlsx",buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("Fichier Excel téléchargé.")}catch(e){console.error(e);toast("Mise en forme impossible : fichier simplifié téléchargé.","er");return lxXlsBasic()}}
+async function lxXlsBasic(){const M=lxModel(),lab=LXT.find(x=>x[0]==LX.t)[1];await needX();const ws=XLSX.utils.aoa_to_sheet([["IEF DE TIVAOUANE – "+lab.toUpperCase()+(M.tx?" – "+ml(MO):"")],[],M.H,...M.B.map(r=>r.c)]);if(M.mg)ws["!merges"]=M.B.map((r,k)=>({r:r,k:k})).filter(x=>x.r.k=="hd"||x.r.k=="tot").map(x=>({s:{r:x.k+3,c:0},e:{r:x.k+3,c:2}}));ws["!cols"]=M.H.map((h,i)=>({wch:M.wc?M.wc[i]:i==1?34:i==0?5:i<4?22:i<7?10:20}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Liste");XLSX.writeFile(wb,"Liste_"+lab.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"")+(M.tx?"_"+MO:"")+".xlsx");toast("Fichier Excel téléchargé.")}
 V.lx=async()=>{if(!pri())return void($("#vw").innerHTML=empty("Accès réservé","Cette rubrique est réservée à l’administrateur principal.","","key"));await loadRes();if(!CEN_L)CEN_L=await loadCentres();lxDraw()};
 V.ge=async()=>{const[ec,cd,ins,ds,pf,pw,pm,dem]=await Promise.all([all(()=>sb.from("ecoles").select("*").order("nom").order("id")).then(L=>L.map(nn).sort(cmpNom)),all(()=>sb.from("codecs").select("*").order("nom").order("id")),all(()=>sb.from("inspecteurs").select("*").order("nom")),all(()=>sb.from("districts").select("*").order("nom")).catch(()=>[]),all(()=>sb.from("profiles").select("id,login").eq("role","ecole").order("id")),all(()=>sb.from("ecole_passwords").select("*").order("user_id")),sb.from("parametres").select("*").eq("cle","code_invitation").maybeSingle(),all(()=>sb.from("demandes_mdp").select("*").eq("traitee",false).order("created_at")).catch(()=>[])]);
 const lg={},mp={};pf.forEach(p=>lg[p.id]=p.login);pw.forEach(p=>mp[p.user_id]=p.mot_de_passe);ECD={ec,cd,ins,ds,dem,lg,mp,code:pm.data?pm.data.valeur:""};geDraw()};
