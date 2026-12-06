@@ -566,7 +566,7 @@ $("#vw").innerHTML=`<div class="dash-head"><div><span class="dash-eyebrow">ESPAC
 
 /* ===== ÉCOLE : saisie ===== */
 V.saisie=async()=>{await loadSch();FLT={q:"",f:"all"};
-$("#vw").innerHTML=`<div class="tbr"><div class="sb">${ic("search")}<input id="sq" placeholder="Rechercher un élève par nom ou prénom" oninput="FLT.q=this.value;applyF()"></div><div class="seg" id="sf">${[["all","Tous"],["inc","Incomplets"],["G","Garçons"],["F","Filles"]].map(x=>`<button data-f="${x[0]}" class="${x[0]=="all"?"on":""}" onclick="setF('${x[0]}')">${x[1]}</button>`).join("")}</div><button class="btn pr" onclick="addEl()">${ic("plus")} Ajouter un élève</button><button class="btn" onclick="xlsTpl()">${ic("down")} Fiche Excel</button><button class="btn" onclick="$('#xf').click()">${ic("up")} Importer (Excel)</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden onchange="impEl(this)"><button class="btn" onclick="ficheM()">${ic("down")} Exporter (PDF)</button><button class="btn hvg" id="hvs" type="button" onclick="voixSaisie()">${ic("vol")} Écouter l’explication</button></div>
+$("#vw").innerHTML=`<div class="tbr"><div class="sb">${ic("search")}<input id="sq" placeholder="Rechercher un élève par nom ou prénom" oninput="FLT.q=this.value;applyF()"></div><div class="seg" id="sf">${[["all","Tous"],["inc","Incomplets"],["G","Garçons"],["F","Filles"]].map(x=>`<button data-f="${x[0]}" class="${x[0]=="all"?"on":""}" onclick="setF('${x[0]}')">${x[1]}</button>`).join("")}</div><button class="btn pr" onclick="addEl()">${ic("plus")} Ajouter un élève</button><button class="btn" onclick="xlsTpl()">${ic("down")} Fiche Excel</button><button class="btn" onclick="$('#xf').click()">${ic("up")} Importer (Excel)</button><input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden onchange="impEl(this)"><button class="btn" data-demo-ok onclick="ficheM()">${ic("down")} Exporter (PDF)</button><button class="btn hvg" id="hvs" type="button" data-demo-ok onclick="voixSaisie()">${ic("vol")} Écouter l’explication</button></div>
 <div class="tbr"><span class="mu" id="sv">Les notes sont enregistrées automatiquement.</span><span class="mu" style="margin-left:auto" id="pgx"></span></div><div class="tw"><table id="tb"></table></div><h3 style="margin-top:20px">Effectif, présents et admis</h3><div id="sp"></div>`;
 const t=$("#tb");t.oninput=inp;t.onfocusin=e=>{const i=e.target&&e.target.dataset&&e.target.dataset.s;if(i){if(LASTS&&LASTS!=i)flushN(LASTS+"|"+MO);LASTS=i}};t.onfocusout=e=>{if(!e.relatedTarget||!t.contains(e.relatedTarget)){const f=LASTS?flushN(LASTS+"|"+MO):null;LASTS=null;Promise.resolve(f).then(()=>{if(document.getElementById("tb")===t)drawSchool()})}};
 t.onkeydown=e=>{const i=e.target;if(!i.dataset||!i.dataset.s)return;if(["Enter","ArrowDown","ArrowUp"].includes(e.key)){e.preventDefault();const rows=[...document.querySelectorAll("#tb tr[data-id]:not([hidden]):not(.abs)")],r=rows.indexOf(i.closest("tr"))+((e.key=="ArrowUp"||(e.key=="Enter"&&e.shiftKey))?-1:1),nx=rows[r];if(nx){const n=nx.querySelector(`input[data-k="${i.dataset.k}"]`);if(n){n.focus();n.select()}}}};
@@ -829,6 +829,12 @@ if(error)return toast(/does not exist|schema cache|could not find/i.test(error.m
 FIG[m]=!!fz;RC={};const s=$("#stp");if(s)s.innerHTML=stp();toast(ml(m)+(fz?" est figé.":" est rouvert."));geFg()}
 
 
+
+/* ===== École de démonstration : Accueil et Saisie en consultation seulement (sauf Exporter PDF) ===== */
+const demoOn=()=>{try{return !!(E&&E.demo&&isE()&&(CURV=="home"||CURV=="saisie"))}catch(_){return false}};
+function demoLockInputs(){if(!demoOn())return;document.querySelectorAll("#vw input:not(#sq):not([type=file]), #vw select, #vw textarea").forEach(x=>{if(!x.disabled&&!x.closest("[data-demo-ok]"))x.disabled=true})}
+["click","dblclick","contextmenu"].forEach(t=>document.addEventListener(t,ev=>{if(!demoOn())return;const x=ev.target&&ev.target.closest?ev.target.closest("#vw button,#vw [onclick],#vw [ondblclick],#vw [oncontextmenu],#vw a,#vw label,#vw input,#vw select,#vw td,#vw th"):null;if(!x||x.id=="sq"||x.closest("[data-demo-ok]"))return;ev.preventDefault();ev.stopImmediatePropagation();if(t=="click")toast("Compte de démonstration : consultation seulement.")},true));
+new MutationObserver(demoLockInputs).observe(document.documentElement,{childList:true,subtree:true});
 /* ===== Démonstration : école fictive, exclue de tous les calculs de l'IEF (administrateur principal) ===== */
 const DEMO_LOGIN="demo",DEMO_PW="demo2026";
 const DM_GARC=["Mamadou","Ibrahima","Cheikh","Moussa","Abdoulaye","Ousmane","Modou","Pape","Alioune","Babacar","Omar","Samba","Serigne","Souleymane","Assane","Mbaye","Malick","Saliou","Idrissa","Lamine","Boubacar","Demba","Aliou","Daouda"];
@@ -1344,7 +1350,7 @@ const OB=document.createElement("div");OB.className="offb";OB.setAttribute("role
 function bannerUp(){let t="";try{const off=!navigator.onLine;if(off||SERVED){const d=SERVED?new Date(SERVED).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"",a=off?"Hors ligne":"Réseau indisponible";
 if(typeof P!="undefined"&&P&&P.role=="ecole"){const n=pendN();t=a+" : vos notes sont gardées sur cet appareil"+(n?" ("+n+" élève"+(n>1?"s":"")+" en attente d’envoi)":"")+" et partiront dès le retour du réseau."+(d?" Données du "+d+".":"")}
 else if(typeof P!="undefined"&&P)t=a+" : lecture seule"+(d?", données du "+d:"")+".";
-else t="Vous êtes hors ligne : l’enregistrement des notes nécessite une connexion."}}catch(_){}try{if(!t&&typeof E!="undefined"&&E&&E.demo)t="Compte de démonstration : consultation seulement, aucune modification possible."}catch(_){}OB.textContent=t;OB.hidden=!t}
+else t="Vous êtes hors ligne : l’enregistrement des notes nécessite une connexion."}}catch(_){}OB.textContent=t;OB.hidden=!t}
 async function backOnline(){if(!HLUID)return;let r={};try{r=await sb.auth.getSession()}catch(_){return}
 const se=r.data&&r.data.session,er=r.error;
 if(se&&se.user.id==HLUID){HLUID=null;SERVED=0;bannerUp();toast("Réseau rétabli : envoi de vos notes…");await flushAll();bannerUp();const f=document.activeElement;if(typeof CURV!="undefined"&&CURV&&!(f&&f.dataset&&f.dataset.s))go(CURV);return}
