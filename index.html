@@ -415,8 +415,8 @@ function waNum(v){let n=String(v||"").replace(/\D/g,"");if(n.startsWith("00"))n=
 function waPre(){try{return window.open("","_blank")}catch(_){return null}}
 function waEnd(w){try{if(w&&!w.closed)w.close()}catch(_){}}
 function waGo(w,n,t){const u="https://wa.me/"+n+"?text="+encodeURIComponent(t+WA_SIG);if(w&&!w.closed){w.location.href=u;return}const x=window.open(u,"_blank");if(!x)location.href=u}
-function wa(num,login,pw,w){const n=waNum(num);if(!n){waEnd(w);return toast("Numéro de téléphone invalide.","er")}
-const t=`Bonjour,\nVoici vos identifiants pour le suivi des notes CM2 – IEF de Tivaouane :\nSite : ${SITE_URL}\nIdentifiant : ${login}\nMot de passe : ${pw}\nCordialement.`;waGo(w,n,t)}
+function wa(num,login,pw,w,oubli){const n=waNum(num);if(!n){waEnd(w);return toast("Numéro de téléphone invalide.","er")}
+const t=oubli?`Bonjour,\nVoici votre identifiant et votre nouveau mot de passe.\n\nIdentifiant : ${login}\nMot de passe : ${pw}\n\nSite : ${SITE_URL}\n\nCordialement.`:`Bonjour,\nVoici vos identifiants pour le suivi des notes CM2 – IEF de Tivaouane :\nSite : ${SITE_URL}\nIdentifiant : ${login}\nMot de passe : ${pw}\nCordialement.`;waGo(w,n,t)}
 const askPhone=async()=>{const r=await modal({t:"Envoyer par WhatsApp",b:`<label>Numéro WhatsApp</label><input id="mp" placeholder="77 123 45 67" inputmode="tel">`,ok:"Ouvrir WhatsApp",val:m=>{const v=m.querySelector("#mp").value.trim();if(v.replace(/\D/g,"").length<9)throw"Numéro invalide.";return v}});return r};
 
 /* ===== Noms des domaines et sous-domaines (modifiables par l'administrateur principal) ===== */
@@ -1274,7 +1274,7 @@ return`<div class="card" style="border-color:var(--wr)"><h3 style="margin-top:0"
 async function sendReq(id){const r=ECD.dem.find(x=>x.id==id),e=r&&ECD.ec.find(x=>x.user_id==r.user_id);if(!e)return toast("École introuvable.","er");
 if(!await ask("Envoyer un nouveau mot de passe ?",`Un nouveau mot de passe provisoire sera créé pour <b>${esc(e.nom)}</b> et WhatsApp s’ouvrira directement avec le message. L’ancien ne fonctionnera plus.`,"Créer et ouvrir WhatsApp"))return;
 const n=waNum(r.telephone),w=n?waPre():null;const pw=rnd(),{error}=await sb.rpc("changer_mdp_utilisateur",{p_user:r.user_id,p_mdp:pw});if(error){waEnd(w);return toast(dbe(error),"er")}await sb.from("demandes_mdp").update({traitee:true}).eq("id",id);RC={};
-if(n)wa(r.telephone,idOf(e),pw,w);else await modal({t:"Mot de passe créé",b:`<p>Nouveau mot de passe provisoire pour <b>${esc(e.nom)}</b> : ${sec(pw)}</p><p class="mu">Le numéro de l’inscription est invalide : transmettez ce mot de passe à l’école par un autre moyen.</p>`,ok:"Fermer",no:false,val:()=>true});
+if(n)wa(r.telephone,idOf(e),pw,w,true);else await modal({t:"Mot de passe créé",b:`<p>Nouveau mot de passe provisoire pour <b>${esc(e.nom)}</b> : ${sec(pw)}</p><p class="mu">Le numéro de l’inscription est invalide : transmettez ce mot de passe à l’école par un autre moyen.</p>`,ok:"Fermer",no:false,val:()=>true});
 refresh()}
 const ignReq=id=>chk(sb.from("demandes_mdp").update({traitee:true}).eq("id",id),()=>{RC={};V.ge()},"Demande classée.");
 async function waEc(u){const e=ECD.ec.find(x=>x.user_id==u),pw=ECD.mp[u];if(!pw)return toast("Cette école a choisi son mot de passe : générez-en un nouveau pour pouvoir l’envoyer.","er");let t=e.telephone,w=null;if(!t){t=await askPhone();if(!t)return;w=waNum(t)?waPre():null;const{error}=await sb.from("ecoles").update({telephone:t}).eq("id",e.id);if(!error)e.telephone=t}wa(t,idOf(e),pw,w)}
