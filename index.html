@@ -949,14 +949,14 @@ pTx(doc,"Vert : 50 % et plus  ·  rouge : moins de 50 %",12,y,{s:8});pdfSignR(do
 const SIGN_IEF="L'Inspecteur de l'Education et de la Formation";
 async function printClasIEF(){try{await loadRes();const L=SCH.filter(s=>(!ECR.c||s.codec==ECR.c)&&(!ECR.dist||s.district_id==ECR.dist)&&(!ECR.t||s.type_ecole==ECR.t));if(!L.length)return toast("Aucune école à imprimer.","er");await dlPdf("classement-ecoles-"+(ECR.t?ECR.t+"-":"")+(ECR.c?fslug(ECR.c)+"-":"")+MO+".pdf",false,doc=>pdfClasIEF(doc,L));toast("Classement PDF généré.")}catch(e){toast(e.message||"Génération impossible.","er")}}
 function pdfClasIEF(doc,L){pdfHead(doc);pdfCachet(doc);const A=L.flatMap(s=>s.st),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),fl=v=>v==null?"":v>=100?"0F5132":v>=70?"DDF4E5":v>=50?"FDF0D5":"FDE7E4",dn_=ECR.dist?(DS.find(d=>d.id==ECR.dist)||{}).nom:"";
-const R=L.map(s=>({s,p:sp(s,""),pg:sp(s,"G"),pf:sp(s,"F"),ds:s.st.filter(x=>done(x.n)).length})).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.ds-a.ds||a.s.nom.localeCompare(b.s.nom,"fr")),rk=r=>r.p==null?"–":String(1+R.filter(o=>o.p!=null&&(o.p>r.p||(o.p==r.p&&o.ds>r.ds))).length);
+const R=L.map(s=>({s,p:sp(s,""),pg:sp(s,"G"),pf:sp(s,"F"),ds:s.st.filter(x=>done(x.n)).length,ad:s.st.filter(x=>done(x.n)&&estAdmis(x.n)).length})).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.ds-a.ds||a.s.nom.localeCompare(b.s.nom,"fr")),rk=r=>r.p==null?"–":String(1+R.filter(o=>o.p!=null&&(o.p>r.p||(o.p==r.p&&o.ds>r.ds))).length);
 pTx(doc,"CLASSEMENT DES ÉCOLES"+(ECR.t?(ECR.t=="public"?" PUBLIQUES":" PRIVÉES"):""),W/2,16+HO,{b:1,s:16,c:1});
 pTx(doc,"IEF TIVAOUANE  ·  "+ml(MO)+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,23+HO,{s:10,c:1,mw:W-20});
 pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist||ECR.t?"de la sélection":"de l’IEF")+" : "+pc(grp(L,"")),W/2,29+HO,{s:9,c:1,mw:W-20});
-doc.autoTable({head:[["Rang","École","Directeur","Effectif","Saisis","% total","% garçons","% filles"]],body:R.map(r=>[rk(r),pt(r.s.nom),pt(r.s.directeur||""),String(r.s.st.length),r.ds+"/"+r.s.st.length,pc(r.p),pc(r.pg),pc(r.pf)]),startY:36+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
+doc.autoTable({head:[["Rang","École","Effectif","Admis","% total","Directeur"]],body:R.map(r=>[rk(r),pt(r.s.nom),String(r.s.st.length),String(r.ad),pc(r.p),pt(r.s.directeur||"")]),startY:36+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
 styles:{fontSize:8,cellPadding:1.3,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:7.5},
-columnStyles:{0:{cellWidth:10},1:{halign:"left",cellWidth:50},2:{halign:"left",cellWidth:38},3:{cellWidth:14},4:{cellWidth:14},5:{cellWidth:16},6:{cellWidth:16},7:{cellWidth:16}},
-didParseCell:d=>{if(d.section==="body"&&d.column.index===5){const v=R[d.row.index].p,h=fl(v);if(h){d.cell.styles.fillColor=rgb(h);d.cell.styles.fontStyle="bold";if(v>=100)d.cell.styles.textColor=255}}}});
+columnStyles:{0:{cellWidth:12},1:{halign:"left",cellWidth:62},2:{cellWidth:18},3:{cellWidth:18},4:{cellWidth:22},5:{halign:"left",cellWidth:54}},
+didParseCell:d=>{if(d.section==="body"&&d.column.index===4){const v=R[d.row.index].p,h=fl(v);if(h){d.cell.styles.fillColor=rgb(h);d.cell.styles.fontStyle="bold";if(v>=100)d.cell.styles.textColor=255}}}});
 let y=doc.lastAutoTable.finalY+9;if(y>H-40){doc.addPage();y=16}
 pTx(doc,"Vert : 50 % et plus  ·  rouge : moins de 50 %",12,y,{s:8});pdfSignR(doc,y+10,SIGN_IEF,"")}
 
@@ -1078,7 +1078,7 @@ const sm=L=>`<span class="tsm">${bd(grp(L,""))}<small class="mu">G ${pc(grp(L,"G
 const edA=(t,id)=>pri()?`data-ed="${t}" data-id="${id}" title="Double-clic ou clic droit : modifier"`:"";
 const nd=(t,L,body,open,ed)=>`<details class="nd" ${open?"open":""}><summary ${ed||""}><span class="nt">${t}</span>${sm(L)}</summary><div class="nb">${body||`<p class="mu" style="margin:8px 0">Aucun élément.</p>`}</div></details>`;
 const leaf=(s,i)=>{const p=sp(s,"");return`<div class="lf" onclick="openSch('${s.id}')"><span>${rkt(i,p)}<b>${esc(s.nom)}</b>${mineS(s)?contact(s):""}</span><span class="lr">${s.st.length} élèves ${bd(p)}<small class="mu">G ${pc(sp(s,"G"))} · F ${pc(sp(s,"F"))}</small></span></div>`};
-const codecNode=(c,r)=>{const L=SCH.filter(s=>s.codec_id==c.id).map(s=>({s,p:sp(s,""),ds:s.st.filter(x=>done(x.n)).length})).sort((a,b)=>byP(a,b)||b.ds-a.ds);return nd(r+ic("layers",16)+" CODEC "+esc(c.nom),L.map(x=>x.s),L.map((x,i)=>leaf(x.s,i)).join(""),false,edA("cd",c.id))};
+const codecNode=(c,r)=>{const L=SCH.filter(s=>s.codec_id==c.id).map(s=>({s,p:sp(s,""),ds:s.st.filter(x=>done(x.n)).length,ad:s.st.filter(x=>done(x.n)&&estAdmis(x.n)).length})).sort((a,b)=>byP(a,b)||b.ds-a.ds);return nd(r+ic("layers",16)+" CODEC "+esc(c.nom),L.map(x=>x.s),L.map((x,i)=>leaf(x.s,i)).join(""),false,edA("cd",c.id))};
 const codecNodes=cs=>alpha(cs.map(c=>({c,p:grp(SCH.filter(s=>s.codec_id==c.id),"")})),x=>x.c.nom).map(x=>codecNode(x.c,x.r)).join("");
 const districtNode=(d,r)=>nd(r+ic("folder",16)+" District "+esc(d.nom),SCH.filter(s=>s.district_id==d.id),codecNodes(CD.filter(c=>c.district_id==d.id)),false,edA("ds",d.id));
 const districtNodes=L=>alpha(L.map(d=>({d,p:grp(SCH.filter(s=>s.district_id==d.id),"")})),x=>x.d.nom,x=>MI&&x.d.inspecteur_id==MI).map(x=>districtNode(x.d,x.r)).join("");
