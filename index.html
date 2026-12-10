@@ -369,7 +369,7 @@ mobileTableObserver.observe(document.querySelector("#app"),{childList:true,subtr
 
 const nm=v=>typeof v==="number"&&!isNaN(v),last=i=>(!F[i+1]||F[i+1][1]!=F[i][1])&&F.filter(f=>f[1]==F[i][1]).length>1;
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-const f1=v=>v==null?"–":(Math.round(v*10)/10).toString().replace(".",","),f2n=v=>v==null?"–":(Math.round(v*100)/100).toFixed(2).replace(".",","),pc=v=>v==null?"–":f2n(v)+" %";
+const f1=v=>v==null?"–":(Math.round(v*10)/10).toString().replace(".",","),f2n=v=>v==null?"–":(Math.round(v*100)/100).toFixed(2).replace(".",","),pc=v=>v==null?"–":(Math.round(v*100)/100===100?"100":f2n(v))+" %";
 const pctClass=v=>v==null?"n":v<50?"pct-red":v<70?"pct-orange":v<100?"pct-light":"pct-dark";
 const bd=v=>`<span class="pill ${pctClass(v)}">${pc(v)}</span>`;
 const prog=(a,b)=>`<div class="pgb ${b&&a==b?"g":""}"><i style="width:${b?a*100/b:0}%"></i></div><small class="mu">${a}/${b}</small>`;
@@ -676,7 +676,7 @@ const fn2="Fiche_notes_"+MO+"_"+String(E.nom||"ecole").normalize("NFD").replace(
 XLSX.writeFile(wb,fn2);toast("Fiche Excel téléchargée : remplissez-la puis importez-la.")}
 document.addEventListener("focusout",e=>{const t=e.target;if(!t||t.tagName!="INPUT")return;if(t.id=="m1"||t.id=="ep")t.value=cap(t.value);else if(t.id=="m2"||(t.id=="en"&&t.parentElement&&t.parentElement.querySelector("#es")))t.value=t.value.trim().toUpperCase()});
 /* ===== Rapports PDF (CODEC et districts), avec rédaction par IA ===== */
-const RPC={},f2=v=>v==null?"–":(Math.round(v*100)/100).toFixed(2).replace(".",","),pc2=v=>v==null?"–":f2(v)+" %",r1=v=>v==null?null:Math.round(v*100)/100,pts=v=>v==null?"":(v>0?"+":v<0?"-":"")+f2(Math.abs(v))+(Math.abs(v)>=2?" pts":" pt"),refIEF=()=>totalStats(SCH).p,fslug=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,""),lst=(a,fn,n)=>a.slice(0,n).map(fn).join(", ");
+const RPC={},f2=v=>v==null?"–":(Math.round(v*100)/100).toFixed(2).replace(".",","),pc2=v=>v==null?"–":(Math.round(v*100)/100===100?"100":f2(v))+" %",r1=v=>v==null?null:Math.round(v*100)/100,pts=v=>v==null?"":(v>0?"+":v<0?"-":"")+f2(Math.abs(v))+(Math.abs(v)>=2?" pts":" pt"),refIEF=()=>totalStats(SCH).p,fslug=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,""),lst=(a,fn,n)=>a.slice(0,n).map(fn).join(", ");
 const scr=r=>r.nom+" ("+pc2(r.p)+(r.eff==null?"":", "+pts(r.eff))+")",rs=r=>({ecole:r.nom,taux:r1(r.p),ecart_pts:r1(r.eff)});
 /* Le taux de référence est celui de l'IEF : au-dessus ou égal = tire l'IEF vers le haut, en dessous = vers le bas */
 function anaCodec(c,ref){const x=codecStats(c),L=x.schools,rows=L.map(s=>{const t=totalStats([s]);return{nom:s.nom,presents:t.presents,admis:t.admis,p:t.p,eff:t.p==null||ref==null?null:t.p-ref}}),ok=ref==null?[]:rows.filter(r=>r.p!=null);
