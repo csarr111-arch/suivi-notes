@@ -953,7 +953,7 @@ const R=L.map(s=>({s,p:sp(s,""),pg:sp(s,"G"),pf:sp(s,"F"),ds:s.st.filter(x=>done
 pTx(doc,"CLASSEMENT DES ÉCOLES"+(ECR.t?(ECR.t=="public"?" PUBLIQUES":" PRIVÉES"):""),W/2,16+HO,{b:1,s:16,c:1});
 pTx(doc,"IEF TIVAOUANE  ·  "+ml(MO)+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,23+HO,{s:10,c:1,mw:W-20});
 pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist||ECR.t?"de la sélection":"de l’IEF")+" : "+pc(grp(L,"")),W/2,29+HO,{s:9,c:1,mw:W-20});
-doc.autoTable({head:[["Rang","École","Effectif","Admis","% total","Directeur"]],body:R.map(r=>[rk(r),pt(r.s.nom),String(r.s.st.length),String(r.ad),pc(r.p),pt(r.s.directeur||"")]),startY:36+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
+doc.autoTable({head:[["Rang","École","Présents","Admis","% total","Directeur"]],body:R.map(r=>[rk(r),pt(r.s.nom),String(r.ds),String(r.ad),pc(r.p),pt(r.s.directeur||"")]),startY:36+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
 styles:{fontSize:8,cellPadding:1.3,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:7.5},
 columnStyles:{0:{cellWidth:12},1:{halign:"left",cellWidth:62},2:{cellWidth:18},3:{cellWidth:18},4:{cellWidth:22},5:{halign:"left",cellWidth:54}},
 didParseCell:d=>{if(d.section==="body"&&d.column.index===4){const v=R[d.row.index].p,h=fl(v);if(h){d.cell.styles.fillColor=rgb(h);d.cell.styles.fontStyle="bold";if(v>=100)d.cell.styles.textColor=255}}}});
