@@ -935,7 +935,7 @@ if(error){toast(/does not exist|schema cache|could not find/i.test(error.message
 if(e)e.centre_id=v?c.id:null;RC={};toast((e?e.nom:"École")+" : "+(c?c.nom:"sans centre")+".");ceDraw()}
 async function printClas(){try{await loadRes();const L=SCH.filter(s=>(!ECR.c||s.codec==ECR.c)&&(!ECR.dist||s.district_id==ECR.dist));if(!L.length)return toast("Aucune école à imprimer.","er");await dlPdf("classement-ecoles-par-codec-"+MO+".pdf",false,doc=>pdfClas(doc,L));toast("Classement PDF généré.")}catch(e){toast(e.message||"Génération impossible.","er")}}
 function pdfClas(doc,L){pdfHead(doc);pdfCachet(doc);const C=codecs(L),A=L.flatMap(s=>s.st),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),fl=v=>v==null?"":v>=100?"0F5132":v>=70?"DDF4E5":v>=50?"FDF0D5":"FDE7E4",dn_=ECR.dist?(DS.find(d=>d.id==ECR.dist)||{}).nom:"";
-pTx(doc,"CLASSEMENT DES ÉCOLES PAR CODEC",W/2,16+HO,{b:1,s:16,c:1});
+pTx(doc,"CLASSEMENT DES ÉCOLES PAR CODEC À L’ISSUE DE L’ESSAI DU MOIS DE "+ml(MO).toUpperCase(),W/2,16+HO,{b:1,s:11,c:1,mw:W-20});
 pTx(doc,"IEF TIVAOUANE  ·  "+ml(MO)+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,23+HO,{s:10,c:1,mw:W-20});
 pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist?"de la sélection":"de l’IEF")+" : "+pc(grp(L,"")),W/2,29+HO,{s:9,c:1,mw:W-20});
 let y=36+HO;
@@ -954,7 +954,7 @@ const SIGN_IEF="L'Inspecteur de l'Education et de la Formation";
 async function printClasIEF(){try{await loadRes();const L=SCH.filter(s=>(!ECR.c||s.codec==ECR.c)&&(!ECR.dist||s.district_id==ECR.dist)&&(!ECR.t||s.type_ecole==ECR.t));if(!L.length)return toast("Aucune école à imprimer.","er");await dlPdf("classement-ecoles-"+(ECR.t?ECR.t+"-":"")+(ECR.c?fslug(ECR.c)+"-":"")+MO+".pdf",false,doc=>pdfClasIEF(doc,L));toast("Classement PDF généré.")}catch(e){toast(e.message||"Génération impossible.","er")}}
 function pdfClasIEF(doc,L){pdfHead(doc);pdfCachet(doc);const A=L.flatMap(s=>s.st),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),fl=v=>v==null?"":v>=100?"0F5132":v>=70?"DDF4E5":v>=50?"FDF0D5":"FDE7E4",dn_=ECR.dist?(DS.find(d=>d.id==ECR.dist)||{}).nom:"";
 const R=L.map(s=>({s,p:sp(s,""),pg:sp(s,"G"),pf:sp(s,"F"),ds:s.st.filter(x=>done(x.n)).length,ad:s.st.filter(x=>done(x.n)&&estAdmis(x.n)).length})).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.ds-a.ds||a.s.nom.localeCompare(b.s.nom,"fr")),rk=r=>r.p==null?"–":String(1+R.filter(o=>o.p!=null&&(o.p>r.p||(o.p==r.p&&o.ds>r.ds))).length);
-pTx(doc,"CLASSEMENT DES ÉCOLES"+(ECR.t?(ECR.t=="public"?" PUBLIQUES":" PRIVÉES"):""),W/2,16+HO,{b:1,s:16,c:1});
+pTx(doc,"CLASSEMENT DES ÉCOLES"+(ECR.t?(ECR.t=="public"?" PUBLIQUES":" PRIVÉES"):"")+(ECR.c?" PAR CODEC":"")+(ECR.dist?" DU DISTRICT":"")+" À L’ISSUE DE L’ESSAI DU MOIS DE "+ml(MO).toUpperCase(),W/2,16+HO,{b:1,s:11,c:1,mw:W-20});
 pTx(doc,"IEF TIVAOUANE  ·  "+ml(MO)+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,23+HO,{s:10,c:1,mw:W-20});
 pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist||ECR.t?"de la sélection":"de l’IEF")+" : "+pc(grp(L,"")),W/2,29+HO,{s:9,c:1,mw:W-20});
 doc.autoTable({head:[["Rang","École","Présents","Admis","% total","Directeur"]],body:R.map(r=>[rk(r),pt(r.s.nom),String(r.ds),String(r.ad),pc(r.p),pt(r.s.directeur||"")]),startY:36+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
