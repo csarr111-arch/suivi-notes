@@ -701,7 +701,7 @@ function domBloc(k,L){const P=domStats(L).filter(p=>p.n);if(!P.length)return;con
 function kit(doc){const W=210,H=297,m=14,k={y:70};
 k.need=h=>{if(k.y+h>H-18){doc.addPage();k.y=18}};
 k.t=(t,o={})=>{if(!t)return;const s=o.s||10;doc.setFont("helvetica",o.b?"bold":"normal");doc.setFontSize(s);doc.setTextColor(...(o.c||[20,20,20]));const L=doc.splitTextToSize(pt(t),W-2*m),h=L.length*s*0.42+2;k.need(h+3);doc.text(L,m,k.y+3);k.y+=h+(o.g||0)};
-k.h=(t,col)=>{k.need(18);k.y+=3;doc.setFillColor(...col);doc.rect(m,k.y,W-2*m,7.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(255);doc.text(doc.splitTextToSize(pt(t),W-2*m-4)[0],m+2,k.y+5.1);k.y+=11};
+k.h=(t,col)=>{k.need(48);k.y+=3;doc.setFillColor(...col);doc.rect(m,k.y,W-2*m,7.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(255);doc.text(doc.splitTextToSize(pt(t),W-2*m-4)[0],m+2,k.y+5.1);k.y+=11};
 k.tb=(head,body,o={})=>{if(!body.length)return;k.need(24);doc.autoTable({head:[head],body:body.map(r=>r.map(c=>pt(c))),startY:k.y,theme:"grid",margin:{left:m,right:m,bottom:16},rowPageBreak:"avoid",styles:{font:"helvetica",fontSize:8.5,cellPadding:1.6,lineColor:[20,20,20],lineWidth:0.15,textColor:[20,20,20],valign:"middle"},headStyles:{fillColor:o.fc||[35,95,70],textColor:255,halign:"center"},columnStyles:o.cs||{},didParseCell:d=>{if(d.section=="body"&&d.column.index==o.ec){const v=String(d.cell.raw);d.cell.styles.fontStyle="bold";d.cell.styles.textColor=v.startsWith("-")?[170,30,30]:[20,110,60]}if(o.sub&&d.section=="body"&&!String(d.row.raw[0]).startsWith("- ")){d.cell.styles.fontStyle="bold";d.cell.styles.fillColor=[232,243,236]}if(d.section=="body"&&d.column.index==o.tc){const v=parseFloat(String(d.cell.raw).replace(",","."));d.cell.styles.fontStyle="bold";d.cell.styles.textColor=v<50?[170,30,30]:[20,110,60]}if(d.section=="body"&&d.column.index==o.vc){d.cell.styles.fontStyle="bold";d.cell.styles.textColor=String(d.cell.raw).startsWith("Insuffisant")?[170,30,30]:[20,110,60]}}});k.y=doc.lastAutoTable.finalY+4};
 return k}
 const VERT=[35,95,70],ROUGE=[170,40,40],GRIS=[110,110,110],noteIA=()=>"Les commentaires de ce rapport sont générés automatiquement à partir des chiffres de la plateforme.";
@@ -739,7 +739,7 @@ k.tb(["Rang","District","Présents","Admis","Taux","Écart avec l’IEF"],A.map(
 k.h("Résultats par domaine à l’échelle de l’IEF",VERT);domBloc(k,SCH);
 A.forEach(d=>{const s=nr.sections[String(d.id)]||{};k.h(d.nom+" - "+pc2(d.p)+" ("+d.admis+" admis / "+d.presents+" présents · "+d.nbEc+" école"+(d.nbEc>1?"s":"")+")",VERT);k.t(s.ap,{g:1});k.t(s.pb,{g:1});
 const rows=[...d.hausse.map(c=>["Hausse",c.nom,c.presents,c.admis,pc2(c.p),pts(c.eff)]),...d.baisse.map(c=>["Baisse",c.nom,c.presents,c.admis,pc2(c.p),pts(c.eff)])];if(rows.length)k.tb(["Sens","CODEC","Présents","Admis","Taux","Écart avec l’IEF"],rows,{cs,ec:5});domBloc(k,SCH.filter(s=>s.district_id==d.id))});
-if(nr.conclusion)k.t(nr.conclusion,{g:2});k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia,nr.err),{s:8,c:GRIS});k.need(30);pdfSignR(doc,k.y+8,SIGN_IEF,"")});
+if(nr.conclusion)k.t(nr.conclusion,{g:2});k.need(54);k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia,nr.err),{s:8,c:GRIS});k.need(36);pdfSignR(doc,k.y+8,SIGN_IEF,"")});
 toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de produire le rapport : "+(e.message||e),"er")}finally{_w()}}
 async function rapIEFSyn(){const _w=rapWait();
 try{await loadRes();const tot=totalStats(SCH),ref=tot.p,A=ref==null?[]:DS.map(d=>anaDist(d,ref)).filter(x=>x.p!=null).sort(rateSort);if(!A.length)return toast("Aucune saisie complète ce mois-ci : rapport impossible.","er");
@@ -748,7 +748,7 @@ await dlPdf("Rapport_synthetique_IEF_"+MO+".pdf",false,doc=>{const k=kit(doc),W=
 k.t("Ce rapport présente le pourcentage de réussite de l’IEF ("+pc2(ref)+" : "+tot.admis+" admis sur "+tot.presents+" présents), des districts et des CODEC, avec l’écart par rapport au taux de l’IEF.",{g:2});
 k.h("Districts",VERT);k.tb(["Rang","District","Présents","Admis","Taux","Écart avec l’IEF"],A.map((d,i)=>[i+1,d.nom,d.presents,d.admis,pc2(d.p),d.eff==null?"–":pts(d.eff)]),{cs,ec:5,tc:4});
 A.forEach(d=>{const C=[...d.hausse,...d.baisse].sort(rateSort);k.h(d.nom+" - "+pc2(d.p)+" ("+d.admis+" admis / "+d.presents+" présents)",VERT);if(C.length)k.tb(["Rang","CODEC","Présents","Admis","Taux","Écart avec l’IEF"],C.map((c,i)=>[i+1,c.nom,c.presents,c.admis,pc2(c.p),pts(c.eff)]),{cs,ec:5,tc:4})});
-k.t("Écart : différence, en points, avec le taux de l’IEF (en vert s’il est égal ou supérieur, en rouge s’il est inférieur). Un taux inférieur à 50 % est affiché en rouge.",{s:8,c:GRIS});k.need(30);pdfSignR(doc,k.y+8,SIGN_IEF,"")});
+k.need(54);k.t("Écart : différence, en points, avec le taux de l’IEF (en vert s’il est égal ou supérieur, en rouge s’il est inférieur). Un taux inférieur à 50 % est affiché en rouge.",{s:8,c:GRIS});k.need(36);pdfSignR(doc,k.y+8,SIGN_IEF,"")});
 toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de produire le rapport : "+(e.message||e),"er")}finally{_w()}}
 const needEJ=()=>LJ("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",()=>window.ExcelJS);
 async function xlsTpl(){try{await needEJ()}catch(e){toast("Mise en forme indisponible (connexion) : fiche simplifiée téléchargée.","er");return xlsTplBasic()}
@@ -809,7 +809,7 @@ pTx(doc,"MINISTÈRE DE L'EDUCATION NATIONALE",14,46,{b:1,s:8.5});dash(48.5);
 pTx(doc,"INSPECTION D'ACADÉMIE DE THIÈS",14,52.5,{s:8.5});dash(55);
 pTx(doc,"INSPECTION DE L'EDUCATION ET DE LA FORMATION DE TIVAOUANE",14,59,{b:1,s:8.5});dash(61.5)}
 function pdfEntete(doc,titre,y0){pdfHead(doc);const W=doc.internal.pageSize.getWidth();pTx(doc,titre,W/2,y0,{b:1,s:16,c:1});pTx(doc,String(E.nom||"").toUpperCase(),W/2,y0+8,{b:1,s:15,c:1,mw:W-20});return W}
-function pdfSignR(doc,y,tit,nom){const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),sg=tit===SIGN_IEF;if(y>H-(sg?46:40)){doc.addPage();y=20}doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(20);doc.text(pt(tit),W-14,y,{align:"right"});if(sg)doc.addImage(IMG_SIGN,"PNG",W-14-58,y+3,58,26.8);if(nom)doc.text(pt(nom),W-14,y+18,{align:"right"})}
+function pdfSignR(doc,y,tit,nom){const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),sg=tit===SIGN_IEF;if(y>H-(sg?32:28)){doc.addPage();y=20}doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(20);doc.text(pt(tit),W-14,y,{align:"right"});if(sg){const hh=Math.min(26.8,H-12-(y+3)),ww=hh*58/26.8;doc.addImage(IMG_SIGN,"PNG",W-14-ww,y+3,ww,hh)}if(nom)doc.text(pt(nom),W-14,y+15,{align:"right"})}
 function pdfSign(doc,y){pdfSignR(doc,y,E&&E.directrice?"La Directrice":"Le Directeur",E.directeur||"")}
 let SAL=null;
 /* Alertes élèves : URGENT = moyenne générale sous le seuil (affiché sur le site et dans le PDF) ;
@@ -819,13 +819,13 @@ const weakSubj=(n,pv,x)=>{const o=[];if(!n||n.absent===true)return o;SUIV.forEac
 const alertesDoc=(it,sa,pv,mo)=>{const sl=rg().seuil,u=sa.u.map(a=>({...a,bad:weakSubj(a.x.n,pv,a.x)})),w=[];
 it.forEach(x=>{const n=x.n;if(done(n)&&sc20(n)<sl)return;const bad=weakSubj(n,pv,x);if(bad.length)w.push({x,avg:done(n)?sc20(n):null,bad})});
 w.sort((a,b)=>Math.min(...a.bad.map(z=>z.t/z.mx))-Math.min(...b.bad.map(z=>z.t/z.mx))||cmp(a.x,b.x));return{u,s:w,mo}};
-function pdfAlertes(doc,AD){const W=pdfEntete(doc,"ALERTES ÉLÈVES – CM2",14+HO),H=doc.internal.pageSize.getHeight(),ROUGE=[200,0,0];
-pTx(doc,"Mois : "+ml(AD.mo),W/2,27+HO,{s:9,c:1});
+function pdfAlertes(doc,AD){const W=pdfEntete(doc,"ALERTES ÉLÈVES – CM2",16+HO),H=doc.internal.pageSize.getHeight(),ROUGE=[200,0,0];
+pTx(doc,"Mois : "+ml(AD.mo),W/2,31+HO,{s:9,c:1});
 const nomE=x=>pt(cap(x.prenom)+" "+String(x.nom).toUpperCase()),
 sub=z=>pt(z.d+" : "+f1(z.t)+"/"+z.mx+" ("+(z.pm?ml(z.pm)+" : "+f1(z.pt)+"/"+z.mx:"pas d'ancienne note")+")"),
 subs=b=>b.length?b.map(sub).join("\n"):"–",
 base={theme:"grid",rowPageBreak:"avoid",margin:{left:10,right:10,top:12,bottom:14},styles:{fontSize:9,cellPadding:1.8,valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"}};
-let y=31+HO;
+let y=36+HO;
 if(AD.u.length){doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(...ROUGE);doc.text(pt("URGENT – moyenne générale sous "+f2n(rg().seuil)+"/10 ("+AD.u.length+")"),10,y+2);
 doc.autoTable({...base,startY:y+5,head:[["N°","Prénom et nom","Statut","Moyenne /10","Mois précédent","Matières sous la moyenne"]],body:AD.u.map((a,i)=>[String(i+1),nomE(a.x),"URGENT",f2n(a.avg),a.pm?pt(ml(a.pm)+" : "+f2n(a.pa)+"/10"):"Pas d'ancienne moyenne",subs(a.bad)]),
 columnStyles:{0:{cellWidth:9,halign:"center"},1:{cellWidth:38,halign:"left"},2:{cellWidth:19,halign:"center"},3:{cellWidth:20,halign:"center"},4:{cellWidth:28,halign:"center"},5:{halign:"left"}},
@@ -849,7 +849,7 @@ doc.autoTable({head,body,foot,startY:31+HO,theme:"grid",showFoot:"lastPage",rowP
 styles:{fontSize:10,cellPadding:{top:1.5,bottom:1.5,left:PD,right:PD},halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},
 headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:6.5},footStyles:{fillColor:[247,250,248],textColor:20,fontStyle:"bold",halign:"left"},
 columnStyles:colSt});
-pdfSign(doc,doc.lastAutoTable.finalY+10)}
+pdfSign(doc,doc.lastAutoTable.finalY+8)}
 function pdfReussite(doc,adm){const W=pdfEntete(doc,"FICHE DE RÉUSSITE – CM2",18+HO);
 pTx(doc,"Mois : "+ml(MO),W/2,34+HO,{s:10,c:1});
 const rows=adm.map(x=>({x,n:ST.N[x.id]})).sort((a,b)=>sc20(b.n)-sc20(a.n)||cmp(a.x,b.x));
@@ -939,9 +939,8 @@ async function printClas(){try{await loadRes();const L=SCH.filter(s=>(!ECR.c||s.
 function pdfClas(doc,L){pdfHead(doc);pdfCachet(doc);const C=codecs(L),A=L.flatMap(s=>s.st),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),fl=v=>v==null?"":v>=100?"0F5132":v>=70?"DDF4E5":v>=50?"FDF0D5":"FDE7E4",dn_=ECR.dist?(DS.find(d=>d.id==ECR.dist)||{}).nom:"";
 pTx(doc,"CLASSEMENT DES ÉCOLES PAR CODEC",W/2,16+HO,{b:1,s:15,c:1});
 pTx(doc,essaiT(),W/2,22.5+HO,{b:1,s:11.5,c:1,mw:W-20});
-pTx(doc,"IEF TIVAOUANE  ·  "+ml(MO)+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,29+HO,{s:10,c:1,mw:W-20});
-pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist?"de la sélection":"de l’IEF")+" : "+pc(grp(L,"")),W/2,35+HO,{s:9,c:1,mw:W-20});
-let y=42+HO;
+pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist?"de la sélection":"de l’IEF")+" : "+pc(grp(L,""))+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,29+HO,{s:10,c:1,mw:W-20});
+let y=36+HO;
 C.forEach((c,i)=>{const R=c.sc.map(s=>({s,p:sp(s,""),pg:sp(s,"G"),pf:sp(s,"F"),ds:s.st.filter(x=>done(x.n)).length})).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.ds-a.ds||a.s.nom.localeCompare(b.s.nom,"fr")),rk=r=>r.p==null?"–":String(1+R.filter(o=>o.p!=null&&(o.p>r.p||(o.p==r.p&&o.ds>r.ds))).length);
 if(y>H-45){doc.addPage();y=16}
 pTx(doc,(c.p==null?"":(i+1)+". ")+"CODEC "+c.k+"  -  "+pc(c.p)+"  (garçons "+pc(c.pg)+" · filles "+pc(c.pf)+")  ·  "+c.sc.length+" école(s)  ·  effectif "+c.eff,12,y,{b:1,s:10,mw:W-24});
@@ -950,7 +949,7 @@ styles:{fontSize:8,cellPadding:1.3,halign:"center",valign:"middle",lineColor:[12
 columnStyles:{0:{cellWidth:10},1:{halign:"left",cellWidth:50},2:{halign:"left",cellWidth:38},3:{cellWidth:14},4:{cellWidth:14},5:{cellWidth:16},6:{cellWidth:16},7:{cellWidth:16}},
 didParseCell:d=>{if(d.section==="body"&&d.column.index===5){const v=R[d.row.index].p,h=fl(v);if(h){d.cell.styles.fillColor=rgb(h);d.cell.styles.fontStyle="bold";if(v>=100)d.cell.styles.textColor=255}}}});
 y=doc.lastAutoTable.finalY+9});
-if(y>H-40){doc.addPage();y=16}
+if(y>H-44){doc.addPage();y=16}
 pTx(doc,"Vert : 50 % et plus  ·  rouge : moins de 50 %",12,y,{s:8});pdfSignR(doc,y+10,SIGN_IEF,"")}
 
 const SIGN_IEF="L'Inspecteur de l'Education et de la Formation";
@@ -959,13 +958,12 @@ function pdfClasIEF(doc,L){pdfHead(doc);pdfCachet(doc);const A=L.flatMap(s=>s.st
 const R=L.map(s=>({s,p:sp(s,""),pg:sp(s,"G"),pf:sp(s,"F"),ds:s.st.filter(x=>done(x.n)).length,ad:s.st.filter(x=>done(x.n)&&estAdmis(x.n)).length})).sort((a,b)=>(b.p??-1)-(a.p??-1)||b.ds-a.ds||a.s.nom.localeCompare(b.s.nom,"fr")),rk=r=>r.p==null?"–":String(1+R.filter(o=>o.p!=null&&(o.p>r.p||(o.p==r.p&&o.ds>r.ds))).length);
 pTx(doc,"CLASSEMENT DES ÉCOLES"+(ECR.t?(ECR.t=="public"?" PUBLIQUES":" PRIVÉES"):""),W/2,16+HO,{b:1,s:15,c:1});
 pTx(doc,essaiT(),W/2,22.5+HO,{b:1,s:11.5,c:1,mw:W-20});
-pTx(doc,"IEF TIVAOUANE  ·  "+ml(MO)+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,29+HO,{s:10,c:1,mw:W-20});
-pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist||ECR.t?"de la sélection":"de l’IEF")+" : "+pc(grp(L,"")),W/2,35+HO,{s:9,c:1,mw:W-20});
-doc.autoTable({head:[["Rang","École","Présents","Admis","% total","Directeur"]],body:R.map(r=>[rk(r),pt(r.s.nom),String(r.ds),String(r.ad),pc(r.p),pt(r.s.directeur||"")]),startY:42+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
-styles:{fontSize:8,cellPadding:1.3,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:7.5},
-columnStyles:{0:{cellWidth:12},1:{halign:"left",cellWidth:62},2:{cellWidth:18},3:{cellWidth:18},4:{cellWidth:22},5:{halign:"left",cellWidth:54}},
+pTx(doc,"Écoles : "+L.length+"  ·  Effectif total : "+A.length+"  ·  Taux de réussite "+(ECR.c||ECR.dist||ECR.t?"de la sélection":"de l’IEF")+" : "+pc(grp(L,""))+(dn_?"  ·  District "+dn_:"")+(ECR.c?"  ·  CODEC "+ECR.c:""),W/2,29+HO,{s:10,c:1,mw:W-20});
+doc.autoTable({head:[["Rang","École","Présents","Admis","% total","Statut"]],body:R.map(r=>[rk(r),pt(r.s.nom),String(r.ds),String(r.ad),pc(r.p),r.s.type_ecole=="public"?"PUBLIC":r.s.type_ecole=="prive"?"PRIVÉ":"–"]),startY:36+HO,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:14,bottom:14},
+styles:{fontSize:10,cellPadding:1.6,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:9.5},
+columnStyles:{0:{cellWidth:12},1:{halign:"left",cellWidth:70},2:{cellWidth:20},3:{cellWidth:20},4:{cellWidth:24},5:{cellWidth:40}},
 didParseCell:d=>{if(d.section==="body"&&d.column.index===4){const v=R[d.row.index].p,h=fl(v);if(h){d.cell.styles.fillColor=rgb(h);d.cell.styles.fontStyle="bold";if(v>=100)d.cell.styles.textColor=255}}}});
-let y=doc.lastAutoTable.finalY+9;if(y>H-40){doc.addPage();y=16}
+let y=doc.lastAutoTable.finalY+9;if(y>H-44){doc.addPage();y=16}
 pTx(doc,"Vert : 50 % et plus  ·  rouge : moins de 50 %",12,y,{s:8});pdfSignR(doc,y+10,SIGN_IEF,"")}
 
 /* ===== Bandes par matière (LC, Maths, DM, EDD) et rapport détaillé d'une école =====
@@ -1216,7 +1214,7 @@ if((k=="hd"||k=="sub"||k=="tot")&&d.column.index==0)st.halign=cen?"center":"left
 if(tx&&!k&&d.column.index==7){const v=parseFloat(String(M.B[d.row.index].c[7]).replace(",","."));if(!isNaN(v)){st.fontStyle="bold";if(v>=99.999){st.fillColor=rgb("0F5132");st.textColor=255}else if(v>=50)st.fillColor=rgb("DDF4E5");else st.fillColor=rgb("FDE7E4")}}}};
 if(!cen)o.head=[M.H.filter((h,i)=>wp||i!=pi).map(pt)];
 doc.autoTable(o);
-let y=doc.lastAutoTable.finalY+9;if(y>H-40){doc.addPage();y=16}
+let y=doc.lastAutoTable.finalY+9;if(y>H-44){doc.addPage();y=16}
 if(tx){pTx(doc,"Taux de réussite de "+ml(MO)+"  ·  vert : 50 % et plus  ·  rouge : moins de 50 %",12,y,{s:8});y+=10}
 pdfSignR(doc,y,SIGN_IEF,"")});
 toast("Liste PDF générée.")}catch(e){toast(e.message||"Génération impossible.","er")}}
