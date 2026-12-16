@@ -283,7 +283,7 @@ open(){return OFL.db||(OFL.db=new Promise(ok=>{try{const r=indexedDB.open("suivi
 async get(k){const d=await OFL.open();if(!d)return;return new Promise(ok=>{try{const q=d.transaction("r").objectStore("r").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()}catch(_){ok()}})},
 async set(k,v){const d=await OFL.open();if(!d)return;return new Promise(ok=>{try{const t=d.transaction("r","readwrite");t.objectStore("r").put(v,k);t.oncomplete=()=>ok(1);t.onerror=()=>ok()}catch(_){ok()}})},
 async clear(){const d=await OFL.open();if(!d)return;return new Promise(ok=>{try{const t=d.transaction("r","readwrite");t.objectStore("r").clear();t.oncomplete=()=>ok(1);t.onerror=()=>ok()}catch(_){ok()}})}};
-const READ_RPC=/\/rest\/v1\/rpc\/(resultats_codec|annee_courante|mon_inspecteur)$/;
+const READ_RPC=/\/rest\/v1\/rpc\/(resultats_codec|annee_courante|mon_inspecteur|ecole_essais_disponibles|ecole_resultats_essai)$/;
 const uidOf=h=>{try{const t=(h.get("Authorization")||"").replace(/^Bearer /,"").split(".")[1];return JSON.parse(atob(t.replace(/-/g,"+").replace(/_/g,"/"))).sub||""}catch(_){return ""}};
 const offErr=m=>Object.assign(new Error(m),{name:"Hors ligne"});
 async function cfetch(input,opt){opt=opt||{};const url=typeof input=="string"?input:(input&&input.url)||String(input),m=String(opt.method||"GET").toUpperCase();
