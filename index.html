@@ -1136,11 +1136,40 @@ if(txt.length){k.h("Analyse",VERT);txt.forEach(t=>k.t(t,{g:2}))}
 k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(),{s:8,c:GRIS});if(c.dir){k.need(30);pdfSign(doc,k.y+8)}});
 toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de produire le rapport : "+(e.message||e),"er")}finally{_w()}}
 /* ===== ÉCOLE : résultats du CODEC ===== */
-V.res=async()=>{const{data,error}=await sb.rpc("resultats_codec",{p_mois:MO});if(error)throw new Error("Résultats indisponibles : "+error.message);
+
+function ecoleEssaiPanel(L){
+  const opts=(L||[]).map(x=>'<option value="'+Number(x.essai_id)+'">'+esc(x.nom)+' — '+esDate(x.date_essai)+'</option>').join('');
+  if(!L||!L.length)return '<div class="card"><h3>Essais départementaux</h3><p class="mu">Aucun essai disponible pour le moment. Les résultats apparaîtront ici après la délibération de votre centre.</p></div>';
+  return '<div class="card"><h3>Essais départementaux</h3><label for="ecoleEssaiSelect">Consulter les résultats d’un essai</label><select id="ecoleEssaiSelect" onchange="ecoleEssaiChange(this.value)"><option value="">Choisir un essai…</option>'+opts+'</select><div id="ecoleEssaiResult" style="margin-top:14px"><p class="mu">Sélectionnez un essai pour afficher les résultats de vos élèves.</p></div></div>';
+}
+async function ecoleEssaiChange(id){
+  const box=$("#ecoleEssaiResult");
+  if(!box)return;
+  if(!id){box.innerHTML='<p class="mu">Sélectionnez un essai pour afficher les résultats de vos élèves.</p>';return}
+  box.innerHTML='<p class="mu">Chargement des résultats…</p>';
+  const {data,error}=await sb.rpc("ecole_resultats_essai",{p_essai:Number(id)});
+  if(error){box.innerHTML='<p class="err">'+esc(error.message)+'</p>';return}
+  const s=data&&data.stats?data.stats:{},L=data&&data.eleves?data.eleves:[];
+  const pct=s.taux_reussite==null?"–":Number(s.taux_reussite).toFixed(2).replace(".",",")+" %";
+  const nfmt=v=>v==null?"–":Number(v).toFixed(2).replace(".",",");
+  const rows=L.map(r=>'<tr'+(r.resultat==="Absent"?' class="abs"':"")+'><td class="l">'+esc(r.prenom+" "+r.nom)+'</td><td>'+esc(r.sexe||"–")+'</td><td>'+(r.total==null?"–":nfmt(r.total))+'</td><td>'+(r.moyenne==null?"–":nfmt(r.moyenne))+'</td><td><b>'+esc(r.resultat||"–")+'</b></td></tr>').join("");
+  const warning=(Number(s.non_admis||0)+Number(s.absents||0)+Number(s.incomplets||0))>0
+    ?'<div class="bn2" style="margin:12px 0">À suivre : '+Number(s.non_admis||0)+' non admis, '+Number(s.absents||0)+' absent(s), '+Number(s.incomplets||0)+' dossier(s) incomplet(s).</div>'
+    :'';
+  box.innerHTML='<div class="kg">'+
+    kpi("Effectif",s.effectif||0,"Candidats de votre école","users")+
+    kpi("Présents",s.presents||0,"Notes complètes","clipboard-check")+
+    kpi("Admis",s.admis||0,(s.admis_directs||0)+" admis directs · "+(s.repeches||0)+" repêchés","trophy")+
+    kpi("Taux de réussite",pct,"Admis / présents","chart")+
+    '</div>'+warning+
+    '<p class="mu">Centre : <b>'+esc(data.essai&&data.essai.centre_nom||"")+'</b> · Délibération : '+esDate(data.essai&&data.essai.delibere_le)+'</p>'+
+    '<div class="tw"><table><tr><th class="l">Élève</th><th>Sexe</th><th>Total /290</th><th>Moyenne /10</th><th>Résultat</th></tr>'+rows+'</table></div>';
+}
+V.res=async()=>{const{data:essais,error:ee}=await sb.rpc("ecole_essais_disponibles");if(ee)throw new Error("Essais départementaux indisponibles : "+ee.message);const panel=ecoleEssaiPanel(essais||[]);const{data,error}=await sb.rpc("resultats_codec",{p_mois:MO});if(error)throw new Error("Résultats indisponibles : "+error.message);
 const R=(data||[]).map(r=>({...r,p:r.saisis?r.ok*100/r.saisis:null,pg:r.saisis_g?r.ok_g*100/r.saisis_g:null,pf:r.saisis_f?r.ok_f*100/r.saisis_f:null})).sort((a,b)=>(b.p??-1)-(a.p??-1)||(b.saisis||0)-(a.saisis||0)||a.nom.localeCompare(b.nom,"fr"));
 const rank=r=>r.p==null?"–":1+R.filter(o=>o.p!=null&&(o.p>r.p||(o.p==r.p&&(o.saisis||0)>(r.saisis||0)))).length,me=R.find(r=>r.ecole_id==E.id),N=R.length,totalSaisis=R.reduce((a,r)=>a+(r.saisis||0),0),totalOk=R.reduce((a,r)=>a+(r.ok||0),0),cp=totalSaisis?totalOk*100/totalSaisis:null,eff=R.reduce((a,r)=>a+r.eff,0),mr=me&&me.p!=null?rank(me):null;
-if(!N)return $("#vw").innerHTML=empty("Aucun résultat","Votre école doit être validée et rattachée à un CODEC.","","trophy");
-$("#vw").innerHTML=`<div class="kg">${kpi("Rang de votre école",mr?mr+(mr==1?"er":"e")+" / "+N:"–","dans le CODEC "+esc(E.codecs?.nom||""),"trophy")}${kpi("Pourcentage de votre école",bd(me?me.p:null),`Garçons ${pc(me?me.pg:null)} · Filles ${pc(me?me.pf:null)}`,"chart")}${kpi("Pourcentage du CODEC",bd(cp),`${R.filter(r=>r.p!=null&&r.p>=50).length} école(s) à plus de 50 %`,"layers")}${kpi("Écoles du CODEC",N,"Effectif total "+eff,"school")}</div>
+if(!N)return $("#vw").innerHTML=panel+empty("Aucun résultat mensuel","Votre école ne dispose pas encore de résultats mensuels dans un CODEC.","","trophy");
+$("#vw").innerHTML=panel+`<div class="kg">${kpi("Rang de votre école",mr?mr+(mr==1?"er":"e")+" / "+N:"–","dans le CODEC "+esc(E.codecs?.nom||""),"trophy")}${kpi("Pourcentage de votre école",bd(me?me.p:null),`Garçons ${pc(me?me.pg:null)} · Filles ${pc(me?me.pf:null)}`,"chart")}${kpi("Pourcentage du CODEC",bd(cp),`${R.filter(r=>r.p!=null&&r.p>=50).length} école(s) à plus de 50 %`,"layers")}${kpi("Écoles du CODEC",N,"Effectif total "+eff,"school")}</div>
 <div id="mbw"></div>
 <div class="g2"><div class="card"><h3>Classement des écoles · ${ml(MO)}</h3>${hb(R.map(r=>({l:esc(r.nom)+(r.ecole_id==E.id?" (vous)":""),t:r.nom,v:r.p,me:r.ecole_id==E.id})))}</div></div>
 <div class="tw"><table><tr><th>Rang</th><th class="l">École</th><th>Effectif</th><th>Saisie</th><th>% total</th><th>% garçons</th><th>% filles</th></tr>${R.map(r=>`<tr class="${r.ecole_id==E.id?"me":""}"><td>${rank(r)}</td><td class="l">${esc(r.nom)}${r.ecole_id==E.id?" ← votre école":""}</td><td>${r.eff}</td><td>${prog(r.saisis,r.eff)}</td><td>${bd(r.p)}</td><td>${bd(r.pg)}</td><td>${bd(r.pf)}</td></tr>`).join("")}<tr class="ft"><td colspan="2">Effectif total du CODEC</td><td>${eff}</td><td colspan="4"></td></tr></table></div>`;mbFill("#mbw")};
