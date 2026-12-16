@@ -1153,8 +1153,9 @@ async function ecoleEssaiChange(id){
   const pct=s.taux_reussite==null?"–":Number(s.taux_reussite).toFixed(2).replace(".",",")+" %";
   const nfmt=v=>v==null?"–":Number(v).toFixed(2).replace(".",",");
   const rows=L.map(r=>'<tr'+(r.resultat==="Absent"?' class="abs"':"")+'><td class="l">'+esc(r.prenom+" "+r.nom)+'</td><td>'+esc(r.sexe||"–")+'</td><td>'+(r.total==null?"–":nfmt(r.total))+'</td><td>'+(r.moyenne==null?"–":nfmt(r.moyenne))+'</td><td><b>'+esc(r.resultat||"–")+'</b></td></tr>').join("");
-  const warning=(Number(s.non_admis||0)+Number(s.absents||0)+Number(s.incomplets||0))>0
-    ?'<div class="bn2" style="margin:12px 0">À suivre : '+Number(s.non_admis||0)+' non admis, '+Number(s.absents||0)+' absent(s), '+Number(s.incomplets||0)+' dossier(s) incomplet(s).</div>'
+  const urg=Number(s.alertes_urgentes||0),suiv=Number(s.a_suivre||0),abs=Number(s.absents||0),inc=Number(s.incomplets||0);
+  const warning=(urg+suiv+abs+inc)>0
+    ?'<div class="bn2" style="margin:12px 0">Alertes : '+urg+' élève(s) avec une moyenne sous 5/10, '+suiv+' avec LC ou Maths sous 50/100, '+abs+' absent(s), '+inc+' dossier(s) incomplet(s).</div>'
     :'';
   box.innerHTML='<div class="kg">'+
     kpi("Effectif",s.effectif||0,"Candidats de votre école","users")+
