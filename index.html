@@ -1229,7 +1229,7 @@ function pdfEssaiFiche(doc,d){
   const lab=f=>pt([lb(f[1]),f[2]].filter(Boolean).join("\n"));
   const head=[[...["N°","Prénom et nom","Sexe"].map(c=>({content:c,rowSpan:2})),...Fiche.map(f=>lab(f)),{content:"Total\n/290\n(300 avec A/F)",rowSpan:2},{content:"Moy.\n/10",rowSpan:2}],[]];
   Fiche.forEach(f=>{const g=GR[f[0]];if(g){if(f[0]==g.g[0])head[1].push({content:"/"+g.m,colSpan:g.g.length})}else head[1].push("/"+f[3])});
-  const body=L.map((r,i)=>{const n=eEssaiNotes(r),abs=!!r.absent;return[String(i+1),eEssaiNom(r),r.sexe||"",...Fiche.map(f=>abs?"ABS":n[f[0]]==null?"":f1(n[f[0]])),abs?"ABS":r.total==null?"":f1(r.total),r.moyenne==null?"":f2n(r.moyenne)]});
+  const body=L.map((r,i)=>{const n=eEssaiNotes(r),abs=!!r.absent;return[String(i+1),eEssaiNom(r),r.sexe||"",...Fiche.map(f=>abs?"":n[f[0]]==null?"":f1(n[f[0]])),abs?"ABS":r.total==null?"":f1(r.total),r.moyenne==null?"":f2n(r.moyenne)]});
   const g=L.filter(x=>x.sexe==="G").length;
   const foot=[[{content:pt("Effectif total : "+L.length+" · Garçons : "+g+" · Filles : "+(L.length-g)),colSpan:Fiche.length+5,styles:{halign:"left",fontStyle:"bold"}}]];
   doc.autoTable({head,body,foot,startY:31+HO,theme:"grid",showFoot:"lastPage",rowPageBreak:"avoid",tableWidth:"wrap",margin:{left:8,right:8,top:12,bottom:14},
