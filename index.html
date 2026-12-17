@@ -1030,9 +1030,9 @@ srt=[...R].sort((a,b)=>(+done(b.n))-(+done(a.n))||(done(a.n)?sc20(b.n)-sc20(a.n)
 rk=r=>done(r.n)?1+P.filter(o=>sc20(o.n)>sc20(r.n)).length:"–",
 res=r=>r.absent?"Absent":!done(r.n)?"Incomplet":repeche(r.n,m)?"Repêché":estAdmis(r.n,m)?"Admis":"Non admis";
 return`<div class="card" style="margin-top:14px"><b>${R.length}</b> candidat(s) · <b>${P.length}</b> présent(s) · <b>${A.length}</b> admis${P.length?` · taux de réussite <b>${f1(A.length*100/P.length)} %</b>`:""}</div><div class="tw"><table><tr><th>Rang</th><th>Code</th><th class="l">Élève</th><th>Sexe</th><th class="l">École</th><th>Total /290</th><th>Moy. /10</th><th>Résultat</th></tr>${srt.map(r=>`<tr${r.absent?' class="abs"':""}><td>${rk(r)}</td><td>${r.code}</td><td class="l"><b>${esc(r.prenom)} ${esc(r.nom)}</b></td><td>${esc(r.sexe)}</td><td class="l">${esc(r.ecole)}</td><td>${r.absent?"–":f1(tot(r.n))}</td><td>${done(r.n)?f2n(sc20(r.n)):"–"}</td><td><b>${res(r)}</b></td></tr>`).join("")}</table></div>`}
-/* Liste d'anonymat en PDF : par centre, par ordre alphabétique (nom, prénom), toutes écoles mélangées ; les codes sont successifs */
+/* Liste d'anonymat en PDF : centres alphabétiques ; candidats classés par nom puis prénom ; codes successifs dès 548 */
 async function ficheAnon(rows,x){if(!rows||!rows.length)return toast("Aucun candidat.","er");
-// Présentation alphabétique par centre puis par candidat ; le code reste aléatoire et n’influence jamais le classement.
+// Centres classés alphabétiquement ; dans chaque centre, candidats classés par nom puis prénom. Les codes suivent exactement cet ordre.
 const alpha=(a,b)=>String(a||"").localeCompare(String(b||""),"fr",{sensitivity:"base",numeric:true});
 rows=[...rows].sort((a,b)=>alpha(a.centre_nom,b.centre_nom)||alpha(a.nom,b.nom)||alpha(a.prenom,b.prenom));
 const by=new Map();rows.forEach(r=>{if(!by.has(r.centre_nom))by.set(r.centre_nom,[]);by.get(r.centre_nom).push(r)});
@@ -1041,8 +1041,8 @@ try{await dlPdf(fn,false,doc=>{const W=doc.internal.pageSize.getWidth();
 const sec=(cn,titre,head,body,cs)=>{if(!first)doc.addPage();first=false;pdfHead(doc);
 pTx(doc,"LISTE D'ANONYMAT",W/2,16+HO,{b:1,s:16,c:1});pTx(doc,x.nom+"  ·  "+esDate(x.date_essai),W/2,23+HO,{s:10,c:1,mw:W-20});pTx(doc,"CENTRE : "+cn.toUpperCase()+"  ·  "+titre,W/2,29+HO,{b:1,s:10.5,c:1,mw:W-20});pTx(doc,"CONFIDENTIEL : ne pas diffuser avant la délibération.",W/2,35+HO,{s:8.5,c:1});
 doc.autoTable({startY:40+HO,head:[head],body,theme:"grid",margin:{left:12,right:12,top:14,bottom:14},styles:{fontSize:9,cellPadding:1.6,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:cs})};
-by.forEach((L,cn)=>{const e=L.map((r,i)=>[String(i+1),String(r.code),pt(r.nom),pt(r.prenom),r.sexe,pt(r.ecole)]);
-sec(cn,"Par ordre alphabétique",["N°","Code","Nom","Prénom","Sexe","École"],e,{0:{cellWidth:12},1:{cellWidth:20,fontStyle:"bold"},2:{halign:"left"},3:{halign:"left"},4:{cellWidth:14},5:{cellWidth:48,halign:"left"}})})})}catch(e){console.error(e);toast("PDF impossible : "+(e.message||e),"er")}}
+by.forEach((L,cn)=>{const e=L.map((r,i)=>[String(i+1),String(r.code),pt(r.prenom),pt(r.nom),r.sexe,pt(r.ecole)]);
+sec(cn,"Par ordre alphabétique",["N°","Code","Prénom","Nom","Sexe","École"],e,{0:{cellWidth:12},1:{cellWidth:20,fontStyle:"bold"},2:{halign:"left"},3:{halign:"left"},4:{cellWidth:14},5:{cellWidth:48,halign:"left"}})})})}catch(e){console.error(e);toast("PDF impossible : "+(e.message||e),"er")}}
 
 /* ===== École de démonstration : tous les boutons fonctionnent, mais aucune modification n'est acceptée ===== */
 const demoIs=()=>{try{return !!(E&&E.demo&&isE())}catch(_){return false}};
