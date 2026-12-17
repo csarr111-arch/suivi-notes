@@ -1258,11 +1258,11 @@ function pdfEssaiReussite(doc,d){
   const W=pdfEntete(doc,"FICHE DE RÉUSSITE – ESSAI DÉPARTEMENTAL",18+HO);
   pTx(doc,(d.essai&&d.essai.nom||"Essai départemental")+" · "+esDate(d.essai&&d.essai.date_essai),W/2,32+HO,{s:10,c:1});
   const body=L.map((r,i)=>{const rank=1+L.filter(x=>Number(x.moyenne)>Number(r.moyenne)).length;return[String(rank),eEssaiNom(r),r.ecole_nom||d.ecole&&d.ecole.nom||"",f1(r.total)+(r.resultat==="Repêché"?"*":""),f2n(r.moyenne)]});
-  const H=doc.internal.pageSize.getHeight();doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20);
+  const H=doc.internal.pageSize.getHeight(),rep=L.some(r=>r.resultat==="Repêché");doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20);
   const intro=doc.splitTextToSize("LES ÉLÈVES DONT LES NOMS SUIVENT SONT DÉCLARÉS ADMIS PAR ORDRE DE MÉRITE",W-40);doc.text(intro,W/2,43+HO,{align:"center"});
   doc.autoTable({head:[["Rang","Prénom et nom","École","Total des points","Moyenne /10"]],body,startY:43+HO+intro.length*5+4,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:15,bottom:rep?35:15},
     styles:{fontSize:9,cellPadding:2,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:15},1:{halign:"left"},2:{halign:"left"},3:{cellWidth:30},4:{cellWidth:25}}});
-  const rep=L.some(r=>r.resultat==="Repêché");let y=doc.lastAutoTable.finalY+8;if(rep&&y>H-35){doc.addPage();y=20}
+  let y=doc.lastAutoTable.finalY+8;if(rep&&y>H-35){doc.addPage();y=20}
   pTx(doc,"Effectif : "+(d.stats&&d.stats.effectif||0)+" · Présents : "+(d.stats&&d.stats.presents||0)+" · Admis : "+L.length,12,y,{s:9});
   pTx(doc,"Taux de réussite : "+(d.stats&&d.stats.taux_reussite!=null?Number(d.stats.taux_reussite).toFixed(2).replace(".",",")+" %":"–"),12,y+7,{s:10,b:1});
   pdfSign(doc,y+18);
