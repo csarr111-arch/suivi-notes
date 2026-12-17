@@ -1041,7 +1041,7 @@ const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
 pdfHead(doc);
 pTx(doc,"FICHE DE RÉUSSITE – "+esTitre(x),W/2,70,{b:1,s:14,c:1,mw:W-24});
 pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,78,{b:1,s:12,c:1,mw:W-24});
-const intro="À l’issue de l’essai "+String(x.nom||"")+", les élèves dont les noms suivent sont déclarés admis par ordre de mérite.";
+const intro="À l’issue de l’essai, les élèves dont les noms suivent sont déclarés admis par ordre de mérite."
 doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(20);
 const L=doc.splitTextToSize(pt(intro),W-32);doc.text(L,W/2,89,{align:"center"});
 doc.autoTable({head:[["Rang","Prénom et nom","École","Total des points"]],body:rows.map(r=>[String(rk(r)),pt(cap(r.prenom)+" "+String(r.nom).toUpperCase()),pt(r.ecole||""),f1(tot(r.n))+(repeche(r.n,m)?"*":"")]),startY:89+L.length*5+5,theme:"grid",rowPageBreak:"avoid",margin:{left:14,right:14,top:14,bottom:rep?34:14},styles:{fontSize:9.5,cellPadding:2,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:17},1:{halign:"left"},2:{halign:"left"},3:{cellWidth:34}}});
@@ -1194,7 +1194,7 @@ toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de p
 /* ===== ÉCOLE : résultats du CODEC ===== */
 
 function ecoleEssaiPanel(L){
-  const opts=(L||[]).map(x=>'<option value="'+Number(x.essai_id)+'">'+esc(x.nom)+' — '+esDate(x.date_essai)+'</option>').join('');
+  const opts=(L||[]).map(x=>'<option value="'+Number(x.essai_id)+'">'+esc(esTitre(x))+'</option>').join('');
   const style='border:2px solid #27945b;border-left:7px solid #168348;background:#f0faf3;box-shadow:0 2px 8px rgba(22,131,72,.10)';
   const titre='<h3 style="margin-top:0;color:#147a43;display:flex;align-items:center;gap:8px"><span style="display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:8px;background:#d8f3e2;color:#147a43;font-weight:800">★</span>Essais départementaux</h3>';
   if(!L||!L.length)return '<div class="card" style="'+style+'">'+titre+'<p class="mu">Aucun essai disponible pour le moment. Les résultats apparaîtront ici après la délibération de votre centre.</p></div>';
