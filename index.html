@@ -1193,8 +1193,10 @@ toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de p
 
 function ecoleEssaiPanel(L){
   const opts=(L||[]).map(x=>'<option value="'+Number(x.essai_id)+'">'+esc(x.nom)+' — '+esDate(x.date_essai)+'</option>').join('');
-  if(!L||!L.length)return '<div class="card"><h3>Essais départementaux</h3><p class="mu">Aucun essai disponible pour le moment. Les résultats apparaîtront ici après la délibération de votre centre.</p></div>';
-  return '<div class="card"><h3>Essais départementaux</h3><label for="ecoleEssaiSelect">Consulter les résultats d’un essai</label><select id="ecoleEssaiSelect" onchange="ecoleEssaiChange(this.value)"><option value="">Choisir un essai…</option>'+opts+'</select><div id="ecoleEssaiResult" style="margin-top:14px"><p class="mu">Sélectionnez un essai pour afficher les résultats de vos élèves.</p></div></div>';
+  const style='border:2px solid #27945b;border-left:7px solid #168348;background:#f0faf3;box-shadow:0 2px 8px rgba(22,131,72,.10)';
+  const titre='<h3 style="margin-top:0;color:#147a43;display:flex;align-items:center;gap:8px"><span style="display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:8px;background:#d8f3e2;color:#147a43;font-weight:800">★</span>Essais départementaux</h3>';
+  if(!L||!L.length)return '<div class="card" style="'+style+'">'+titre+'<p class="mu">Aucun essai disponible pour le moment. Les résultats apparaîtront ici après la délibération de votre centre.</p></div>';
+  return '<div class="card" style="'+style+'">'+titre+'<label for="ecoleEssaiSelect">Consulter les résultats d’un essai</label><select id="ecoleEssaiSelect" onchange="ecoleEssaiChange(this.value)" style="border:1px solid #27945b;background:#fff"><option value="">Choisir un essai…</option>'+opts+'</select><div id="ecoleEssaiResult" style="margin-top:14px"><p class="mu">Sélectionnez un essai pour afficher les résultats de vos élèves.</p></div></div>';
 }
 let EESSAI_DATA=null,EESSAI_ID=null;
 async function ecoleEssaiChange(id){
