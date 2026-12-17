@@ -1207,7 +1207,7 @@ async function ecoleEssaiChange(id){
   if(error){box.innerHTML='<p class="err">'+esc(error.message)+'</p>';return}
   EESSAI_DATA=data||null;EESSAI_ID=Number(id);
   const s=data&&data.stats?data.stats:{};
-  const pct=s.taux_reussite==null?"–":Number(s.taux_reussite).toFixed(2).replace(".",",")+" %";
+  const pct=s.taux_reussite==null?"–":Number(s.taux_reussite)===100?"100%":Number(s.taux_reussite).toFixed(2).replace(".",",")+" %";
   box.innerHTML='<div class="kg">'+
     kpi("Effectif",s.effectif||0,"Candidats de votre école","users")+
     kpi("Présents",s.presents||0,"Notes complètes","clipboard-check")+
@@ -1215,8 +1215,8 @@ async function ecoleEssaiChange(id){
     kpi("Taux de réussite",pct,"Admis / présents","chart")+
     '</div>'+
     '<div class="g3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px">'+
-    '<button class="btn" onclick="ecoleEssaiPdf(\'alertes\')">Télécharger PDF des alertes</button>'+
-    '<button class="btn" onclick="ecoleEssaiPdf(\'notes\')">Télécharger fiche de notes (PDF)</button>'+
+    '<button class="btn pr" onclick="ecoleEssaiPdf(\'alertes\')">Télécharger PDF des alertes</button>'+
+    '<button class="btn pr" onclick="ecoleEssaiPdf(\'notes\')">Télécharger fiche de notes (PDF)</button>'+
     '<button class="btn pr" onclick="ecoleEssaiPdf(\'reussite\')">Télécharger fiche de réussite (PDF)</button>'+
     '</div>';
 }
@@ -1232,9 +1232,10 @@ function pdfEssaiFiche(doc,d){
   const body=L.map((r,i)=>{const n=eEssaiNotes(r),abs=!!r.absent;return[String(i+1),eEssaiNom(r),r.sexe||"",...Fiche.map(f=>abs?"":n[f[0]]==null?"":f1(n[f[0]])),abs?"ABS":r.total==null?"":f1(r.total),r.moyenne==null?"":f2n(r.moyenne)]});
   const g=L.filter(x=>x.sexe==="G").length;
   const foot=[[{content:pt("Effectif total : "+L.length+" · Garçons : "+g+" · Filles : "+(L.length-g)),colSpan:Fiche.length+5,styles:{halign:"left",fontStyle:"bold"}}]];
-  doc.autoTable({head,body,foot,startY:31+HO,theme:"grid",showFoot:"lastPage",rowPageBreak:"avoid",tableWidth:"wrap",margin:{left:8,right:8,top:12,bottom:14},
-    styles:{fontSize:7.5,cellPadding:1.3,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},
-    headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:6.5},footStyles:{fillColor:[247,250,248],textColor:20,fontStyle:"bold",halign:"left"}});
+  doc.setFont("helvetica","bold");doc.setFontSize(6.5);const PD=0.5,nw=Math.max(11,Math.ceil((Math.max(...head[0].slice(3,3+Fiche.length).map(c=>Math.max(...String(c).split(/\\s+/).map(w=>doc.getTextWidth(w)))))+2*PD+0.2)*10)/10),nmw=Math.max(30,Math.floor((W-20-(7+8+15+11)-Fiche.length*nw)*10)/10),colSt={0:{cellWidth:7},1:{cellWidth:nmw,halign:"left",fontSize:9},2:{cellWidth:8},[Fiche.length+3]:{cellWidth:15,fontStyle:"bold"},[Fiche.length+4]:{cellWidth:11,fontStyle:"bold"}};Fiche.forEach((f,i)=>colSt[3+i]={cellWidth:nw});doc.setFont("helvetica","normal");
+  doc.autoTable({head,body,foot,startY:31+HO,theme:"grid",showFoot:"lastPage",rowPageBreak:"avoid",tableWidth:"wrap",margin:{left:10,right:10,top:12,bottom:14},
+    styles:{fontSize:10,cellPadding:{top:1.5,bottom:1.5,left:PD,right:PD},halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},
+    headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",fontSize:6.5},footStyles:{fillColor:[247,250,248],textColor:20,fontStyle:"bold",halign:"left"},columnStyles:colSt});
   pdfSign(doc,doc.lastAutoTable.finalY+8);
 }
 function pdfEssaiAlertes(doc,d){
@@ -1260,11 +1261,11 @@ function pdfEssaiReussite(doc,d){
   const body=L.map((r,i)=>{const rank=1+L.filter(x=>Number(x.moyenne)>Number(r.moyenne)).length;return[String(rank),eEssaiNom(r),r.ecole_nom||d.ecole&&d.ecole.nom||"",f1(r.total)+(r.resultat==="Repêché"?"*":""),f2n(r.moyenne)]});
   const H=doc.internal.pageSize.getHeight(),rep=L.some(r=>r.resultat==="Repêché");doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(20);
   const intro=doc.splitTextToSize("LES ÉLÈVES DONT LES NOMS SUIVENT SONT DÉCLARÉS ADMIS PAR ORDRE DE MÉRITE",W-40);doc.text(intro,W/2,43+HO,{align:"center"});
-  doc.autoTable({head:[["Rang","Prénom et nom","École","Total des points","Moyenne /10"]],body,startY:43+HO+intro.length*5+4,theme:"grid",rowPageBreak:"avoid",margin:{left:12,right:12,top:15,bottom:rep?35:15},
-    styles:{fontSize:9,cellPadding:2,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:15},1:{halign:"left"},2:{halign:"left"},3:{cellWidth:30},4:{cellWidth:25}}});
+  doc.autoTable({head:[["Rang","Prénom et nom","Total (points)"]],body:L.map(r=>[String(1+L.filter(x=>Number(x.moyenne)>Number(r.moyenne)).length),eEssaiNom(r),f1(r.total)+(r.resultat==="Repêché"?"*":"")]),startY:43+HO+intro.length*5+4,theme:"grid",rowPageBreak:"avoid",margin:{left:20,right:20,top:15,bottom:rep?40:15},
+    styles:{fontSize:10,cellPadding:2,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:22},1:{halign:"left"},2:{cellWidth:38}}});
   let y=doc.lastAutoTable.finalY+8;if(rep&&y>H-35){doc.addPage();y=20}
   pTx(doc,"Effectif : "+(d.stats&&d.stats.effectif||0)+" · Présents : "+(d.stats&&d.stats.presents||0)+" · Admis : "+L.length,12,y,{s:9});
-  pTx(doc,"Taux de réussite : "+(d.stats&&d.stats.taux_reussite!=null?Number(d.stats.taux_reussite).toFixed(2).replace(".",",")+" %":"–"),12,y+7,{s:10,b:1});
+  pTx(doc,"Pourcentage de réussite : "+(d.stats&&d.stats.taux_reussite!=null?(Number(d.stats.taux_reussite)===100?"100%":Number(d.stats.taux_reussite).toFixed(2).replace(".",",")+" %"):"–"),20,y+7,{s:10,b:1});
   pdfSign(doc,y+18);
   if(rep){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(60);doc.text(pt("* Candidat repêché selon la règle d’admission appliquée à cet essai."),12,H-12)}}
 }
