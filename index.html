@@ -1039,8 +1039,9 @@ const fn="Fiche_reussite_"+fslug(x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
 try{await dlPdf(fn,false,doc=>{
 const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
 pdfHead(doc);
-pTx(doc,"FICHE DE RÉUSSITE – "+esTitre(x),W/2,70,{b:1,s:14,c:1,mw:W-24});
-pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,78,{b:1,s:12,c:1,mw:W-24});
+pTx(doc,"FICHE DE RÉUSSITE",W/2,70,{b:1,s:14,c:1,mw:W-24});
+pTx(doc,esTitre(x),W/2,78,{b:1,s:11,c:1,mw:W-24});
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,86,{b:1,s:12,c:1,mw:W-24});
 const intro="À l’issue de l’essai, les élèves dont les noms suivent sont déclarés admis par ordre de mérite."
 doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(20);
 const L=doc.splitTextToSize(pt(intro),W-32);doc.text(L,W/2,89,{align:"center"});
