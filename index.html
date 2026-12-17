@@ -1007,8 +1007,8 @@ res=r=>r.absent?"Absent":!done(r.n)?"Incomplet":repeche(r.n,m)?"Repêché":estAd
 return`<div class="card" style="margin-top:14px"><b>${R.length}</b> candidat(s) · <b>${P.length}</b> présent(s) · <b>${A.length}</b> admis${P.length?` · taux de réussite <b>${f1(A.length*100/P.length)} %</b>`:""}</div><div class="tw"><table><tr><th>Rang</th><th>Code</th><th class="l">Élève</th><th>Sexe</th><th class="l">École</th><th>Total /290</th><th>Moy. /10</th><th>Résultat</th></tr>${srt.map(r=>`<tr${r.absent?' class="abs"':""}><td>${rk(r)}</td><td>${r.code}</td><td class="l"><b>${esc(r.prenom)} ${esc(r.nom)}</b></td><td>${esc(r.sexe)}</td><td class="l">${esc(r.ecole)}</td><td>${r.absent?"–":f1(tot(r.n))}</td><td>${done(r.n)?f2n(sc20(r.n)):"–"}</td><td><b>${res(r)}</b></td></tr>`).join("")}</table></div>`}
 /* Liste d'anonymat en PDF : par centre, par ordre alphabétique (nom, prénom), toutes écoles mélangées ; les codes sont successifs */
 async function ficheAnon(rows,x){if(!rows||!rows.length)return toast("Aucun candidat.","er");
-const alpha=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleUpperCase("fr");
-rows=[...rows].sort((a,b)=>alpha(a.centre_nom).localeCompare(alpha(b.centre_nom))||alpha(a.nom).localeCompare(alpha(b.nom))||alpha(a.prenom).localeCompare(alpha(b.prenom))||Number(a.code)-Number(b.code));
+// Les codes suivent déjà l'ordre alphabétique global : leur tri garantit l'ordre des centres et des candidats.
+rows=[...rows].sort((a,b)=>Number(a.code)-Number(b.code));
 const by=new Map();rows.forEach(r=>{if(!by.has(r.centre_nom))by.set(r.centre_nom,[]);by.get(r.centre_nom).push(r)});
 const un=by.size==1,fn="Liste_anonymat_"+fslug(x.nom)+"_"+(un?fslug([...by.keys()][0]):"tous_les_centres")+".pdf";let first=true;
 try{await dlPdf(fn,false,doc=>{const W=doc.internal.pageSize.getWidth();
