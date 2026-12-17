@@ -974,7 +974,7 @@ const sel=CHEF.length>1?`<select onchange="MC.e=Number(this.value);MC.f='all';MC
 $("#vw").innerHTML=sel+`<div class="card"><div class="tbr" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(x.nom||"")}</h3><span class="mu">${esDate(x.date_essai)} · Centre <b>${esc(d.centre_nom)}</b></span></div><span class="pill ${lock?"pct-dark":"pct-orange"}">${lock?"Délibéré":"Saisie en cours"}</span></div>
 <p style="margin:12px 0 4px"><b id="mcp">${sv}</b> / ${nb} candidat(s) saisis (notes complètes ou absence cochée)</p>
 <p class="mu" style="margin:0 0 12px">${lock?"La délibération est terminée : la saisie est verrouillée et les noms sont affichés ci-dessous.":"Vous saisissez par code : les noms n’apparaissent pas pendant la saisie. Chaque note est enregistrée dès que vous quittez la case."}</p>
-<div class="tbr" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="mcFiche()">${ic("download",15)} Liste d’anonymat (PDF)</button>${lock?"":`<button class="btn" onclick="mcXls()">${ic("download",15)} Fiche Excel</button><button class="btn" onclick="document.getElementById(&quot;mcxf&quot;).click()">${ic("upload",15)} Importer (Excel)</button><input type="file" id="mcxf" accept=".xlsx,.xls" hidden onchange="mcImpXls(this)"><button class="btn pr" onclick="mcDel()">Délibération terminée</button>`}</div></div>`+(lock?mcRes():mcSaisie());
+<div class="tbr" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="mcFiche()">${ic("download",15)} Liste d’anonymat (PDF)</button>${lock?`<button class="btn pr" onclick="mcPdfReussite()">${ic("download",15)} Fiche de réussite (PDF)</button>`:`<button class="btn" onclick="mcXls()">${ic("download",15)} Fiche Excel</button><button class="btn" onclick="document.getElementById(&quot;mcxf&quot;).click()">${ic("upload",15)} Importer (Excel)</button><input type="file" id="mcxf" accept=".xlsx,.xls" hidden onchange="mcImpXls(this)"><button class="btn pr" onclick="mcDel()">Délibération terminée</button>`}</div></div>`+(lock?mcRes():mcSaisie());
 if(!lock)mcTb()}
 function mcSaisie(){const h=`<tr><th>Code</th>`+F.map((f,i)=>`<th>${lb(f[1])}<br>${f[2]}<br>/${f[3]}</th>`+(last(i)?`<th class="tg">Total ${lb(f[1])}<br>/${D[f[1]][1]}</th>`:"")).join("")+`<th>Total /290<br><small>(/300 avec Arabe / Français)</small></th><th>Moy. /10</th><th>Absent</th></tr>`;
 return`<div class="tbr" style="margin-top:14px"><div class="sb">${ic("search")}<input placeholder="Rechercher un code" inputmode="numeric" value="${esc(MC.q)}" oninput="MC.q=this.value;mcTb()"></div><div class="seg">${[["all","Tous"],["inc","Incomplets"]].map(x=>`<button class="${MC.f==x[0]?"on":""}" onclick="MC.f='${x[0]}';mcDraw()">${x[1]}</button>`).join("")}</div></div><div class="tw"><table>${h}<tbody id="mct"></tbody></table></div><p class="mu" id="mcn"></p>`}
@@ -1025,6 +1025,31 @@ async function mcFiche(){if(esOff())return;const x=CHEF.find(c=>c.essai_id==MC.e
 async function mcDel(){const mq=MC.d.rows.length-mcSv();if(mq>0)return toast("Il reste "+mq+" candidat(s) sans notes complètes (ni absence cochée).","er");if(esOff())return;
 if(!await mcPwd("Délibération terminée",`<p>Valider la fin de la délibération du centre <b>${esc(MC.d.centre_nom)}</b> ?</p><p>La saisie sera <b>verrouillée</b> et les noms des candidats seront affichés avec leurs résultats. Seul l’administrateur principal pourra rouvrir la saisie.</p>`))return;
 const{data,error}=await sb.rpc("chef_deliberer",{p_essai:MC.e});if(error)return toast(error.message,"er");toast("Délibération enregistrée : "+data.candidats+" candidats, "+data.absents+" absent(s).");await chefLoad();await mcLoad()}
+async function mcPdfReussite(){
+if(!MC.d||!MC.d.delibere_le)return toast("La fiche de réussite est disponible après la délibération.","er");
+const x=CHEF.find(c=>c.essai_id==MC.e)||{},m=mcRegleMois();
+const rows=(MC.r||[]).map(r=>({...r,n:mcN(r)})).filter(r=>!r.absent&&estAdmis(r.n,m))
+.sort((a,b)=>sc20(b.n)-sc20(a.n)||String(a.nom).localeCompare(String(b.nom),"fr",{sensitivity:"base"})||String(a.prenom).localeCompare(String(b.prenom),"fr",{sensitivity:"base"}));
+if(!rows.length)return toast("Aucun candidat admis : la fiche ne peut pas être générée.","er");
+const rk=r=>1+rows.filter(o=>sc20(o.n)>sc20(r.n)).length;
+const rep=rows.filter(r=>repeche(r.n,m)).length;
+const fn="Fiche_reussite_"+fslug(x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
+try{await dlPdf(fn,false,doc=>{
+const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+pdfHead(doc);
+pTx(doc,"FICHE DE RÉUSSITE – "+String(x.nom||"ESSAI DÉPARTEMENTAL").toUpperCase(),W/2,70,{b:1,s:14,c:1,mw:W-24});
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,78,{b:1,s:12,c:1,mw:W-24});
+const intro="À l’issue de l’essai "+String(x.nom||"")+", les élèves dont les noms suivent sont déclarés admis par ordre de mérite.";
+doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(20);
+const L=doc.splitTextToSize(pt(intro),W-32);doc.text(L,W/2,89,{align:"center"});
+doc.autoTable({head:[["Rang","Prénom et nom","École","Total des points"]],body:rows.map(r=>[String(rk(r)),pt(cap(r.prenom)+" "+String(r.nom).toUpperCase()),pt(r.ecole||""),f1(tot(r.n))+(repeche(r.n,m)?"*":"")]),startY:89+L.length*5+5,theme:"grid",rowPageBreak:"avoid",margin:{left:14,right:14,top:14,bottom:rep?34:14},styles:{fontSize:9.5,cellPadding:2,halign:"center",valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:17},1:{halign:"left"},2:{halign:"left"},3:{cellWidth:34}}});
+let y=doc.lastAutoTable.finalY+8;
+if(y>H-35){doc.addPage();y=20}
+pTx(doc,"Nombre de candidats admis : "+rows.length+(rep?" · dont "+rep+" repêché(s)*":""),14,y,{b:1,s:9});
+pdfSignR(doc,y+15,"Le Chef de centre","");
+if(rep){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(60);doc.text(pt("* Admis au titre du repêchage, conformément à la règle de réussite applicable au mois de l’essai."),14,H-18,{maxWidth:W-28})}}
+})}catch(e){console.error(e);toast("PDF impossible : "+(e.message||e),"er")}
+}
 function mcRes(){const m=mcRegleMois(),R=(MC.r||[]).map(r=>({...r,n:mcN(r)})),P=R.filter(r=>done(r.n)),A=P.filter(r=>estAdmis(r.n,m)),
 srt=[...R].sort((a,b)=>(+done(b.n))-(+done(a.n))||(done(a.n)?sc20(b.n)-sc20(a.n):0)||String(a.nom).localeCompare(String(b.nom),"fr")),
 rk=r=>done(r.n)?1+P.filter(o=>sc20(o.n)>sc20(r.n)).length:"–",
