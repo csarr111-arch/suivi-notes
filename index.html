@@ -1248,9 +1248,9 @@ function pdfEssaiAlertes(doc,d){
   const base={theme:"grid",rowPageBreak:"avoid",margin:{left:10,right:10,top:12,bottom:14},styles:{fontSize:9,cellPadding:1.8,valign:"middle",lineColor:[128,128,128],lineWidth:0.1,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"}};
   let y=36+HO;
   if(urgent.length){doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(200,0,0);doc.text(pt("URGENT – moyenne générale sous "+f2n(seuil)+"/10 ("+urgent.length+")"),10,y+2);
-    doc.autoTable({...base,startY:y+5,head:[["N°","Prénom et nom","Moyenne /10","Matières sous la moyenne"]],body:urgent.map((x,i)=>[String(i+1),eEssaiNom(x.r),f2n(x.avg),x.weak.join("\n")||"–"]),columnStyles:{0:{cellWidth:10,halign:"center"},1:{cellWidth:55,halign:"left"},2:{cellWidth:25,halign:"center"},3:{halign:"left"}}});y=doc.lastAutoTable.finalY+9}
+    doc.autoTable({...base,startY:y+5,head:[["N°","Prénom et nom","Moyenne /10","Matières sous la moyenne"]],body:urgent.map((x,i)=>[String(i+1),eEssaiNom(x.r),f2n(x.avg),x.weak.join("\n")||"–"]),columnStyles:{0:{cellWidth:9,halign:"center"},1:{cellWidth:38,halign:"left"},2:{cellWidth:20,halign:"center"},3:{halign:"left"}}});y=doc.lastAutoTable.finalY+9}
   if(follow.length){if(y>H-45){doc.addPage();y=20}doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(20);doc.text(pt("À SUIVRE – matières sous la moitié des points ("+follow.length+")"),10,y+2);
-    doc.autoTable({...base,startY:y+5,head:[["N°","Prénom et nom","Moyenne /10","Matières sous la moyenne"]],body:follow.map((x,i)=>[String(i+1),eEssaiNom(x.r),f2n(x.avg),x.weak.join("\n")]),columnStyles:{0:{cellWidth:10,halign:"center"},1:{cellWidth:55,halign:"left"},2:{cellWidth:25,halign:"center"},3:{halign:"left"}}});y=doc.lastAutoTable.finalY+9}
+    doc.autoTable({...base,startY:y+5,head:[["N°","Prénom et nom","Moyenne /10","Matières sous la moyenne"]],body:follow.map((x,i)=>[String(i+1),eEssaiNom(x.r),f2n(x.avg),x.weak.join("\n")]),columnStyles:{0:{cellWidth:9,halign:"center"},1:{cellWidth:44,halign:"left"},2:{cellWidth:17,halign:"center"},3:{halign:"left"}}});y=doc.lastAutoTable.finalY+9}
   if(!urgent.length&&!follow.length)pTx(doc,"Aucune alerte relevée parmi les élèves ayant des notes complètes.",W/2,y,{s:10,c:1});
   pdfSign(doc,y+5);
 }
