@@ -1144,8 +1144,9 @@ dateDebut=fmt(x.date_essai),dateFin=(()=>{if(!x.date_essai)return"–";const d=n
 dateEssai=dateDebut===dateFin?dateDebut:"du "+dateDebut+" au "+dateFin,
 dateRed=new Date().toLocaleDateString("fr-FR"),
 pct=(n,d)=>d?(n*100/d).toFixed(2).replace(".",",")+" %":"–";
-const v=await modal({t:"Observations du procès-verbal",w:560,b:`<p class="mu">Les informations du PV seront reprises automatiquement du site. Vous pouvez uniquement renseigner les incidents éventuels.</p>
-<label>Observations / incidents</label><textarea id="pv_obs" rows="5" placeholder="Décrire les incidents éventuels. Laisser vide si aucun incident."></textarea>`,ok:"Générer le PV",val:m=>({obs:m.querySelector("#pv_obs").value.trim()})});
+const v=await modal({t:"Compléter le procès-verbal",w:620,b:`<p class="mu">Les informations du PV sont reprises automatiquement du site. Les numéros d'inscription des candidats absents ne figurent pas dans la base : renseignez-les ci-dessous si vous les avez.</p>
+${abs.length?`<label>Numéros d'inscription des candidats absents</label><div style="display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px;align-items:center">${abs.map((r,i)=>`<span style="font-size:13px">${i+1}. ${esc(cap(r.prenom)+" "+String(r.nom||"").toUpperCase())}</span><input id="pv_num_${i}" placeholder="N° d'inscription" inputmode="numeric">`).join("")}</div>`:`<p class="mu">Aucun candidat absent.</p>`}
+<label>Observations / incidents</label><textarea id="pv_obs" rows="5" placeholder="Décrire les incidents éventuels. Laisser vide si aucun incident."></textarea>`,ok:"Générer le PV",val:m=>({obs:m.querySelector("#pv_obs").value.trim(),nums:abs.map((r,i)=>m.querySelector("#pv_num_"+i).value.trim())})});
 if(!v)return;
 const fnm="PV_"+fslug(x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
 try{await dlPdf(fnm,false,doc=>{
@@ -1167,7 +1168,7 @@ doc.autoTable({startY:y,head:[["Situation","Garçons","Filles","Total"]],body:[
 y=doc.lastAutoTable.finalY+7;
 if(abs.length){
  titre("II. LISTE DES CANDIDATS ABSENTS",true);
- doc.autoTable({startY:y,head:[["N°","Prénoms et nom","Sexe"]],body:abs.map((r,i)=>[String(i+1),pt(cap(r.prenom)+" "+String(r.nom||"").toUpperCase()),r.sexe==="G"?"Garçon":r.sexe==="F"?"Fille":"–"]),theme:"grid",rowPageBreak:"avoid",margin:{left:14,right:14},styles:{fontSize:8.5,cellPadding:1.8,halign:"center",valign:"middle",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:12},1:{halign:"left"},2:{cellWidth:25}}});
+ doc.autoTable({startY:y,head:[["N° d'inscription","Prénoms et nom","Sexe"]],body:abs.map((r,i)=>[pt(v.nums[i]||""),pt(cap(r.prenom)+" "+String(r.nom||"").toUpperCase()),r.sexe==="G"?"Garçon":r.sexe==="F"?"Fille":"–"]),theme:"grid",rowPageBreak:"avoid",margin:{left:14,right:14},styles:{fontSize:8.5,cellPadding:1.8,halign:"center",valign:"middle",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:30},1:{halign:"left"},2:{cellWidth:25}}});
  y=doc.lastAutoTable.finalY+7;
 }else{titre("II. LISTE DES CANDIDATS ABSENTS",true);pTx(doc,"Aucun candidat absent.",14,y,{s:9});y+=8}
 if(y>H-85){doc.addPage();y=20}
@@ -1178,7 +1179,7 @@ for(let i=0;i<5;i++){doc.setDrawColor(130);doc.setLineDash([1,1],0);doc.line(14,
 if(y>H-35){doc.addPage();y=20}
 pTx(doc,"Le présent procès-verbal est établi pour servir et valoir ce que de droit.",14,y,{s:9});y+=12;
 pTx(doc,"Fait à Tivaouane, le "+dateRed,W/2,y,{s:10,c:1});y+=15;
-pTx(doc,"Le Chef de centre",W*.28,y,{b:1,s:9,c:1});pTx(doc,"Cachet et signature",W*.75,y,{b:1,s:9,c:1});
+
 })}catch(e){console.error(e);toast("Génération du PV impossible : "+(e.message||e),"er")}
 }
 function mcRes(){const m=mcRegleMois(),R=(MC.r||[]).map(r=>({...r,n:mcN(r)})),P=R.filter(r=>done(r.n)),A=P.filter(r=>estAdmis(r.n,m)),
