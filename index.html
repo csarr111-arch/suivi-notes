@@ -1066,10 +1066,10 @@ doc.autoTable({startY:92,head:[["N°","Prénoms et Nom","Établissements","Émar
 catch(e){console.error(e);toast("Fiche d’appel impossible : "+(e.message||e),"er")}}
 async function mcPdfCorrection(){
 const z=await mcPdfRows();if(!z)return;
-const rows=[...z.rows].sort((a,b)=>(Number(a.code)||0)-(Number(b.code)||0));
+const rows=[...(MC.d.rows||[])].sort((a,b)=>(Number(a.code)||0)-(Number(b.code)||0));
 const groups=[["Langue et Communication",2],["Mathématiques",2],["Découverte du Monde",2],["EDD / Éducation Religieuse",2],["Dessin",1],["Arabe / Français (facultatif)",1]];
 const top=[{content:"Code d’anonymat",rowSpan:2},...groups.map(g=>({content:g[0],colSpan:g[1]}))];
-const sub=F.map(f=>(f[2]||"Note")+" /"+f[3]);
+const sub=F.map(f=>(String(f[2]||"Note").startsWith("Ressources")?"Ressources":f[2]||"Note")+" /"+f[3]);
 const fn="Fiche_correction_"+fslug(z.x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
 try{await dlPdf(fn,true,doc=>{const W=doc.internal.pageSize.getWidth();pdfHead(doc);
 pTx(doc,"FICHE DE CORRECTION",W/2,70,{b:1,s:15,c:1,mw:W-24});
