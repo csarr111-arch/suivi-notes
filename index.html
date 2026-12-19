@@ -999,7 +999,7 @@ const sel=CHEF.length>1?`<select onchange="MC.e=Number(this.value);MC.f='all';MC
 $("#vw").innerHTML=sel+`<div class="card"><div class="tbr" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(esTitre(x))}</h3><span class="mu">Centre <b>${esc(d.centre_nom)}</b></span></div><span class="pill ${lock?"pct-dark":"pct-orange"}">${lock?"Délibéré":"Saisie en cours"}</span></div>
 <p style="margin:12px 0 4px"><b id="mcp">${sv}</b> / ${nb} candidat(s) saisis (notes complètes ou absence cochée)</p>
 <p class="mu" style="margin:0 0 12px">${lock?"La délibération est terminée : la saisie est verrouillée et les noms sont affichés ci-dessous.":"Vous saisissez par code : les noms n’apparaissent pas pendant la saisie. Chaque note est enregistrée dès que vous quittez la case."}</p>
-${lock?`<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pr" onclick="mcFiche()">${ic("download",15)} Liste d’anonymat (PDF)</button><button class="btn pr" onclick="mcPdfReussite()">${ic("download",15)} Fiche de réussite (PDF)</button></div>`:`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><button class="btn pr" style="width:100%" onclick="mcPdfAppel()">${ic("download",15)} Fiche d’appel (PDF)</button><button class="btn pr" style="width:100%" onclick="mcPdfCorrection()">${ic("download",15)} Fiche de correction (PDF)</button><button class="btn pr" style="width:100%" onclick="mcFiche()">${ic("download",15)} Liste d’anonymat (PDF)</button></div><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="mcXls()">${ic("download",15)} Exporter (Excel)</button><button class="btn" onclick="document.getElementById(&quot;mcxf&quot;).click()">${ic("upload",15)} Importer (Excel)</button><input type="file" id="mcxf" accept=".xlsx,.xls" hidden onchange="mcImpXls(this)"></div><div style="display:flex;justify-content:center;margin-top:10px"><button class="btn pr" onclick="mcDel()">Délibération terminée</button></div>`}</div>`+(lock?mcRes():mcSaisie());
+${lock?`<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pr" onclick="mcPdfReussite()">${ic("download",15)} Fiche de réussite (PDF)</button><button class="btn pr" onclick="mcPdfPV()">${ic("file-text",15)} PV et statistiques (PDF)</button></div>`:`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><button class="btn pr" style="width:100%" onclick="mcPdfAppel()">${ic("download",15)} Fiche d’appel (PDF)</button><button class="btn pr" style="width:100%" onclick="mcPdfCorrection()">${ic("download",15)} Fiche de correction (PDF)</button><button class="btn pr" style="width:100%" onclick="mcFiche()">${ic("download",15)} Liste d’anonymat (PDF)</button></div><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="mcXls()">${ic("download",15)} Exporter (Excel)</button><button class="btn" onclick="document.getElementById(&quot;mcxf&quot;).click()">${ic("upload",15)} Importer (Excel)</button><input type="file" id="mcxf" accept=".xlsx,.xls" hidden onchange="mcImpXls(this)"></div><div style="display:flex;justify-content:center;margin-top:10px"><button class="btn pr" onclick="mcDel()">Délibération terminée</button></div>`}</div>`+(lock?mcRes():mcSaisie());
 if(!lock)mcTb()}
 function mcSaisie(){const h=`<tr><th>Code</th>`+F.map((f,i)=>`<th>${lb(f[1])}<br>${f[2]}<br>/${f[3]}</th>`+(last(i)?`<th class="tg">Total ${lb(f[1])}<br>/${D[f[1]][1]}</th>`:"")).join("")+`<th>Total /290<br><small>(/300 avec Arabe / Français)</small></th><th>Moy. /10</th><th>Absent</th></tr>`;
 return`<div class="tbr" style="margin-top:14px"><div class="sb">${ic("search")}<input placeholder="Rechercher un code" inputmode="numeric" value="${esc(MC.q)}" oninput="MC.q=this.value;mcTb()"></div><div class="seg">${[["all","Tous"],["inc","Incomplets"]].map(x=>`<button class="${MC.f==x[0]?"on":""}" onclick="MC.f='${x[0]}';mcDraw()">${x[1]}</button>`).join("")}</div></div><div class="tw"><table>${h}<tbody id="mct"></tbody></table></div><p class="mu" id="mcn"></p>`}
@@ -1105,6 +1105,52 @@ pTx(doc,"Nombre de candidats admis : "+rows.length+(rep?" · dont "+rep+" repêc
 pdfSignR(doc,y+15,"Le Chef de centre","");
 if(rep){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(60);doc.text(pt("* Admis au titre du repêchage, conformément à la règle de réussite applicable au mois de l’essai."),14,H-18,{maxWidth:W-28})}}
 })}catch(e){console.error(e);toast("PDF impossible : "+(e.message||e),"er")}
+}
+/* Procès-verbal du centre : statistiques calculées depuis les résultats ; champs complémentaires modifiables avant impression. */
+async function mcPdfPV(){
+if(!MC.d||!MC.d.delibere_le)return toast("Le PV est disponible après la délibération.","er");
+const x=CHEF.find(c=>c.essai_id==MC.e)||{},R=MC.r||[],G=R.filter(r=>r.sexe=="G"),Ff=R.filter(r=>r.sexe=="F"),
+abs=R.filter(r=>r.absent),absG=abs.filter(r=>r.sexe=="G"),absF=abs.filter(r=>r.sexe=="F"),
+pres=R.filter(r=>!r.absent),adm=pres.filter(r=>estAdmis(mcN(r),mcRegleMois())),non=pres.length-adm.length,
+fmt=d=>d?new Date(d+"T00:00:00").toLocaleDateString("fr-FR"):"–",
+dateEssai=fmt(x.date_essai),dateRed=new Date().toLocaleDateString("fr-FR");
+const v=await modal({t:"Préparer le procès-verbal",w:620,b:`<p class="mu">Les statistiques sont calculées automatiquement. Les champs ci-dessous peuvent être complétés ou corrigés pour ce document uniquement.</p>
+<label>Intitulé de l’essai</label><input id="pv_titre" value="${esc(esTitre(x))}">
+<label>Centre</label><input id="pv_centre" value="${esc(MC.d.centre_nom||"")}">
+<label>Établissement d’accueil (facultatif)</label><input id="pv_ecole" value="">
+<label>Date de l’essai (récupérée du site)</label><input value="${esc(dateEssai)}" disabled>
+<label>Date de rédaction du PV</label><input id="pv_date" value="${esc(dateRed)}">
+<label>Numéros d’inscription des candidats absents</label><textarea id="pv_abs" rows="3" placeholder="Saisir les numéros d’inscription, séparés par des virgules ou des espaces. Cette information n’est pas enregistrée dans les données actuelles du site."></textarea>
+<label>Observations / incidents</label><textarea id="pv_obs" rows="5" placeholder="Décrire les incidents éventuels ou indiquer : Aucun incident à signaler."></textarea>`,ok:"Générer le PV",val:m=>({titre:m.querySelector("#pv_titre").value.trim(),centre:m.querySelector("#pv_centre").value.trim(),ecole:m.querySelector("#pv_ecole").value.trim(),date:m.querySelector("#pv_date").value.trim(),abs:m.querySelector("#pv_abs").value.trim(),obs:m.querySelector("#pv_obs").value.trim()})});
+if(!v)return;
+const fn="PV_"+fslug(x.nom)+"_"+fslug(v.centre)+".pdf";
+try{await dlPdf(fn,false,doc=>{
+const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();pdfHead(doc);
+let y=68;const line=(t,b=false)=>{pTx(doc,t,14,y,{b,s:b?10:9});y+=6};
+pTx(doc,"PROCÈS-VERBAL DE L’EXAMEN",W/2,y,{b:1,s:14,c:1,mw:W-24});y+=9;
+pTx(doc,v.titre,W/2,y,{b:1,s:11,c:1,mw:W-24});y+=7;
+pTx(doc,"CENTRE : "+v.centre.toUpperCase(),W/2,y,{b:1,s:11,c:1,mw:W-24});y+=7;
+if(v.ecole){pTx(doc,"Établissement d’accueil : "+v.ecole,W/2,y,{s:9,c:1,mw:W-24});y+=6}
+pTx(doc,"Date de l’essai : "+dateEssai+"     Date de rédaction : "+v.date,14,y,{s:9});y+=10;
+line("I. STATISTIQUES DES CANDIDATS",true);
+doc.autoTable({startY:y,head:[["Situation","Garçons","Filles","Total"]],body:[
+["Inscrits",String(G.length),String(Ff.length),String(R.length)],
+["Absents",String(absG.length),String(absF.length),String(abs.length)],
+["Ayant composé",String(pres.filter(r=>r.sexe=="G").length),String(pres.filter(r=>r.sexe=="F").length),String(pres.length)],
+["Admis",String(adm.filter(r=>r.sexe=="G").length),String(adm.filter(r=>r.sexe=="F").length),String(adm.length)],
+["Non admis",String(non-(adm.filter(r=>r.sexe=="G").length+adm.filter(r=>r.sexe=="F").length)),String(pres.filter(r=>r.sexe=="F"&&!estAdmis(mcN(r),mcRegleMois())).length),String(non)]
+],theme:"grid",margin:{left:14,right:14},styles:{fontSize:9,cellPadding:2.5,halign:"center",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{halign:"left"}}});
+y=doc.lastAutoTable.finalY+7;line("Numéros d’inscription des candidats absents :",true);
+const al=doc.splitTextToSize(pt(v.abs||"À compléter"),W-28);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(al,14,y);y+=Math.max(7,al.length*4.5)+4;
+line("II. OBSERVATIONS ET INCIDENTS",true);
+doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(pt(v.obs||"Aucun incident signalé."),14,y,{maxWidth:W-28});y+=10;
+for(let i=0;i<5;i++){doc.setDrawColor(130);doc.setLineDash([1,1],0);doc.line(14,y+i*7,W-14,y+i*7)}doc.setLineDash([],0);y+=43;
+line("III. CLÔTURE",true);
+doc.text(pt("Le présent procès-verbal est établi pour servir et valoir ce que de droit."),14,y);y+=12;
+pTx(doc,"Fait à "+(v.centre||"________________")+" , le "+(v.date||"____________"),W/2,y,{s:9,c:1});y+=14;
+pTx(doc,"Le Chef de centre",W*.28,y,{b:1,s:9,c:1});pTx(doc,"Cachet et signature",W*.75,y,{b:1,s:9,c:1});
+if(y>H-25)doc.addPage();
+})}catch(e){console.error(e);toast("Génération du PV impossible : "+(e.message||e),"er")}
 }
 function mcRes(){const m=mcRegleMois(),R=(MC.r||[]).map(r=>({...r,n:mcN(r)})),P=R.filter(r=>done(r.n)),A=P.filter(r=>estAdmis(r.n,m)),
 srt=[...R].sort((a,b)=>(+done(b.n))-(+done(a.n))||(done(a.n)?sc20(b.n)-sc20(a.n):0)||String(a.nom).localeCompare(String(b.nom),"fr")),
