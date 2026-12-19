@@ -1135,47 +1135,50 @@ if(rep){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.
 /* Procès-verbal du centre : statistiques calculées depuis les résultats ; champs complémentaires modifiables avant impression. */
 async function mcPdfPV(){
 if(!MC.d||!MC.d.delibere_le)return toast("Le PV est disponible après la délibération.","er");
-const x=CHEF.find(c=>c.essai_id==MC.e)||{},R=MC.r||[],G=R.filter(r=>r.sexe=="G"),Ff=R.filter(r=>r.sexe=="F"),
-abs=R.filter(r=>r.absent),absG=abs.filter(r=>r.sexe=="G"),absF=abs.filter(r=>r.sexe=="F"),
-pres=R.filter(r=>!r.absent),adm=pres.filter(r=>estAdmis(mcN(r),mcRegleMois())),non=pres.length-adm.length,
+const x=CHEF.find(c=>c.essai_id==MC.e)||{},R=MC.r||[],G=R.filter(r=>r.sexe==="G"),Ff=R.filter(r=>r.sexe==="F"),
+abs=R.filter(r=>r.absent),absG=abs.filter(r=>r.sexe==="G"),absF=abs.filter(r=>r.sexe==="F"),
+pres=R.filter(r=>!r.absent),presG=pres.filter(r=>r.sexe==="G"),presF=pres.filter(r=>r.sexe==="F"),
+adm=pres.filter(r=>estAdmis(mcN(r),mcRegleMois())),admG=adm.filter(r=>r.sexe==="G"),admF=adm.filter(r=>r.sexe==="F"),
 fmt=d=>d?new Date(d+"T00:00:00").toLocaleDateString("fr-FR"):"–",
-dateEssai=fmt(x.date_essai),dateRed=new Date().toLocaleDateString("fr-FR");
-const v=await modal({t:"Préparer le procès-verbal",w:620,b:`<p class="mu">Les statistiques sont calculées automatiquement. Les champs ci-dessous peuvent être complétés ou corrigés pour ce document uniquement.</p>
-<label>Intitulé de l’essai</label><input id="pv_titre" value="${esc(esTitre(x))}">
-<label>Centre</label><input id="pv_centre" value="${esc(MC.d.centre_nom||"")}">
-<label>Établissement d’accueil (facultatif)</label><input id="pv_ecole" value="">
-<label>Date de l’essai (récupérée du site)</label><input value="${esc(dateEssai)}" disabled>
-<label>Date de rédaction du PV</label><input id="pv_date" value="${esc(dateRed)}">
-<label>Numéros d’inscription des candidats absents</label><textarea id="pv_abs" rows="3" placeholder="Saisir les numéros d’inscription, séparés par des virgules ou des espaces. Cette information n’est pas enregistrée dans les données actuelles du site."></textarea>
-<label>Observations / incidents</label><textarea id="pv_obs" rows="5" placeholder="Décrire les incidents éventuels ou indiquer : Aucun incident à signaler."></textarea>`,ok:"Générer le PV",val:m=>({titre:m.querySelector("#pv_titre").value.trim(),centre:m.querySelector("#pv_centre").value.trim(),ecole:m.querySelector("#pv_ecole").value.trim(),date:m.querySelector("#pv_date").value.trim(),abs:m.querySelector("#pv_abs").value.trim(),obs:m.querySelector("#pv_obs").value.trim()})});
+dateDebut=fmt(x.date_essai),dateFin=(()=>{if(!x.date_essai)return"–";const d=new Date(x.date_essai+"T00:00:00");d.setDate(d.getDate()+1);return d.toLocaleDateString("fr-FR")})(),
+dateEssai=dateDebut===dateFin?dateDebut:"du "+dateDebut+" au "+dateFin,
+dateRed=new Date().toLocaleDateString("fr-FR"),
+pct=(n,d)=>d?(n*100/d).toFixed(2).replace(".",",")+" %":"–";
+const v=await modal({t:"Observations du procès-verbal",w:560,b:`<p class="mu">Les informations du PV seront reprises automatiquement du site. Vous pouvez uniquement renseigner les incidents éventuels.</p>
+<label>Observations / incidents</label><textarea id="pv_obs" rows="5" placeholder="Décrire les incidents éventuels. Laisser vide si aucun incident."></textarea>`,ok:"Générer le PV",val:m=>({obs:m.querySelector("#pv_obs").value.trim()})});
 if(!v)return;
-const fn="PV_"+fslug(x.nom)+"_"+fslug(v.centre)+".pdf";
-try{await dlPdf(fn,false,doc=>{
+const fnm="PV_"+fslug(x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
+try{await dlPdf(fnm,false,doc=>{
 const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();pdfHead(doc);
-let y=68;const line=(t,b=false)=>{pTx(doc,t,14,y,{b,s:b?10:9});y+=6};
+let y=68;
+const titre=(t,b=false)=>{pTx(doc,t,14,y,{b,s:b?10:9});y+=6};
 pTx(doc,"PROCÈS-VERBAL DE L’EXAMEN",W/2,y,{b:1,s:14,c:1,mw:W-24});y+=9;
-pTx(doc,v.titre,W/2,y,{b:1,s:11,c:1,mw:W-24});y+=7;
-pTx(doc,"CENTRE : "+v.centre.toUpperCase(),W/2,y,{b:1,s:11,c:1,mw:W-24});y+=7;
-if(v.ecole){pTx(doc,"Établissement d’accueil : "+v.ecole,W/2,y,{s:9,c:1,mw:W-24});y+=6}
-pTx(doc,"Date de l’essai : "+dateEssai+"     Date de rédaction : "+v.date,14,y,{s:9});y+=10;
-line("I. STATISTIQUES DES CANDIDATS",true);
+pTx(doc,esTitre(x),W/2,y,{b:1,s:11,c:1,mw:W-24});y+=7;
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,y,{b:1,s:11,c:1,mw:W-24});y+=7;
+pTx(doc,"Date de l’essai : "+dateEssai,14,y,{s:9});y+=9;
+titre("I. STATISTIQUES DES CANDIDATS",true);
 doc.autoTable({startY:y,head:[["Situation","Garçons","Filles","Total"]],body:[
 ["Inscrits",String(G.length),String(Ff.length),String(R.length)],
 ["Absents",String(absG.length),String(absF.length),String(abs.length)],
-["Ayant composé",String(pres.filter(r=>r.sexe=="G").length),String(pres.filter(r=>r.sexe=="F").length),String(pres.length)],
-["Admis",String(adm.filter(r=>r.sexe=="G").length),String(adm.filter(r=>r.sexe=="F").length),String(adm.length)],
-["Non admis",String(pres.filter(r=>r.sexe=="G"&&!estAdmis(mcN(r),mcRegleMois())).length),String(pres.filter(r=>r.sexe=="F"&&!estAdmis(mcN(r),mcRegleMois())).length),String(non)]
+["Ayant composé",String(presG.length),String(presF.length),String(pres.length)],
+["Admis",String(admG.length),String(admF.length),String(adm.length)],
+["Taux de réussite",pct(admG.length,presG.length),pct(admF.length,presF.length),pct(adm.length,pres.length)]
 ],theme:"grid",margin:{left:14,right:14},styles:{fontSize:9,cellPadding:2.5,halign:"center",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{halign:"left"}}});
-y=doc.lastAutoTable.finalY+7;line("Numéros d’inscription des candidats absents :",true);
-const al=doc.splitTextToSize(pt(v.abs||"À compléter"),W-28);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(al,14,y);y+=Math.max(7,al.length*4.5)+4;
-line("II. OBSERVATIONS ET INCIDENTS",true);
-doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(pt(v.obs||"Aucun incident signalé."),14,y,{maxWidth:W-28});y+=10;
+y=doc.lastAutoTable.finalY+7;
+if(abs.length){
+ titre("II. LISTE DES CANDIDATS ABSENTS",true);
+ doc.autoTable({startY:y,head:[["N°","Prénoms et nom","Sexe"]],body:abs.map((r,i)=>[String(i+1),pt(cap(r.prenom)+" "+String(r.nom||"").toUpperCase()),r.sexe==="G"?"Garçon":r.sexe==="F"?"Fille":"–"]),theme:"grid",rowPageBreak:"avoid",margin:{left:14,right:14},styles:{fontSize:8.5,cellPadding:1.8,halign:"center",valign:"middle",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:12},1:{halign:"left"},2:{cellWidth:25}}});
+ y=doc.lastAutoTable.finalY+7;
+}else{titre("II. LISTE DES CANDIDATS ABSENTS",true);pTx(doc,"Aucun candidat absent.",14,y,{s:9});y+=8}
+if(y>H-85){doc.addPage();y=20}
+titre("III. OBSERVATIONS ET INCIDENTS",true);
+doc.setFont("helvetica","normal");doc.setFontSize(9);
+const obs=doc.splitTextToSize(pt(v.obs||"Aucun incident signalé."),W-28);doc.text(obs,14,y);y+=Math.max(7,obs.length*4.5)+5;
 for(let i=0;i<5;i++){doc.setDrawColor(130);doc.setLineDash([1,1],0);doc.line(14,y+i*7,W-14,y+i*7)}doc.setLineDash([],0);y+=43;
-line("III. CLÔTURE",true);
-doc.text(pt("Le présent procès-verbal est établi pour servir et valoir ce que de droit."),14,y);y+=12;
-pTx(doc,"Fait à "+(v.centre||"________________")+" , le "+(v.date||"____________"),W/2,y,{s:9,c:1});y+=14;
+if(y>H-35){doc.addPage();y=20}
+pTx(doc,"Le présent procès-verbal est établi pour servir et valoir ce que de droit.",14,y,{s:9});y+=12;
+pTx(doc,"Fait à Tivaouane, le "+dateRed,W/2,y,{s:10,c:1});y+=15;
 pTx(doc,"Le Chef de centre",W*.28,y,{b:1,s:9,c:1});pTx(doc,"Cachet et signature",W*.75,y,{b:1,s:9,c:1});
-if(y>H-25)doc.addPage();
 })}catch(e){console.error(e);toast("Génération du PV impossible : "+(e.message||e),"er")}
 }
 function mcRes(){const m=mcRegleMois(),R=(MC.r||[]).map(r=>({...r,n:mcN(r)})),P=R.filter(r=>done(r.n)),A=P.filter(r=>estAdmis(r.n,m)),
