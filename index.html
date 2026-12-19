@@ -1138,7 +1138,7 @@ doc.autoTable({startY:y,head:[["Situation","Garçons","Filles","Total"]],body:[
 ["Absents",String(absG.length),String(absF.length),String(abs.length)],
 ["Ayant composé",String(pres.filter(r=>r.sexe=="G").length),String(pres.filter(r=>r.sexe=="F").length),String(pres.length)],
 ["Admis",String(adm.filter(r=>r.sexe=="G").length),String(adm.filter(r=>r.sexe=="F").length),String(adm.length)],
-["Non admis",String(non-(adm.filter(r=>r.sexe=="G").length+adm.filter(r=>r.sexe=="F").length)),String(pres.filter(r=>r.sexe=="F"&&!estAdmis(mcN(r),mcRegleMois())).length),String(non)]
+["Non admis",String(pres.filter(r=>r.sexe=="G"&&!estAdmis(mcN(r),mcRegleMois())).length),String(pres.filter(r=>r.sexe=="F"&&!estAdmis(mcN(r),mcRegleMois())).length),String(non)]
 ],theme:"grid",margin:{left:14,right:14},styles:{fontSize:9,cellPadding:2.5,halign:"center",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{halign:"left"}}});
 y=doc.lastAutoTable.finalY+7;line("Numéros d’inscription des candidats absents :",true);
 const al=doc.splitTextToSize(pt(v.abs||"À compléter"),W-28);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(al,14,y);y+=Math.max(7,al.length*4.5)+4;
