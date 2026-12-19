@@ -1179,6 +1179,7 @@ for(let i=0;i<5;i++){doc.setDrawColor(130);doc.setLineDash([1,1],0);doc.line(14,
 if(y>H-35){doc.addPage();y=20}
 pTx(doc,"Le présent procès-verbal est établi pour servir et valoir ce que de droit.",14,y,{s:9});y+=12;
 pTx(doc,"Fait à Tivaouane, le "+dateRed,W/2,y,{s:10,c:1});y+=15;
+pTx(doc,"Le Chef de centre",W-14,y,{b:1,s:9,c:1});
 
 })}catch(e){console.error(e);toast("Génération du PV impossible : "+(e.message||e),"er")}
 }
