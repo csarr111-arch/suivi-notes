@@ -1144,12 +1144,12 @@ try{await dlPdf(fn,false,doc=>{
 for(let p=0;p<total;p++){
 if(p>0)doc.addPage();
 const W=doc.internal.pageSize.getWidth();
-pTx(doc,"FICHE DE CORRECTION",W/2,66,{b:1,s:14,c:1,mw:W-24});
-pTx(doc,esTitre(z.x),W/2,74,{b:1,s:9.5,c:1,mw:W-24});
-pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,82,{b:1,s:10,c:1,mw:W-24});
+pTx(doc,"FICHE DE CORRECTION",W/2,20,{b:1,s:14,c:1,mw:W-24});
+pTx(doc,esTitre(z.x),W/2,28,{b:1,s:9.5,c:1,mw:W-24});
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,36,{b:1,s:10,c:1,mw:W-24});
 const lot=rows.slice(p*LOT,(p+1)*LOT);
 doc.autoTable({
-startY:86,
+startY:40,
 head:[[{content:"Code d’anonymat",rowSpan:2},{content:"DOMAINE / ACTIVITÉ : ........................................",colSpan:2}],["Ressources","Compétences"]],
 body:lot.map(r=>[String(r.code),"",""]),
 theme:"grid",tableWidth:122,rowPageBreak:"avoid",pageBreak:"avoid",
@@ -1160,12 +1160,12 @@ columnStyles:{0:{cellWidth:25,fontStyle:"bold",halign:"center"},1:{cellWidth:48}
 });
 const x=137,right=W-8,pw=right-x;
 doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(20);
-doc.text(pt("Prénom et Nom du correcteur :"),x,98,{maxWidth:pw});
-doc.setLineDashPattern([.5,1],0);doc.line(x,112,right,112);doc.setLineDashPattern([],0);
-doc.text(pt("Téléphone :"),x,132);
-doc.setLineDashPattern([.5,1],0);doc.line(x,146,right,146);doc.setLineDashPattern([],0);
-doc.text(pt("Signature :"),x,169);
-doc.setDrawColor(120,120,120);doc.rect(x,175,pw,42);
+doc.text(pt("Prénom et Nom du correcteur :"),x,52,{maxWidth:pw});
+doc.setLineDashPattern([.5,1],0);doc.line(x,66,right,66);doc.setLineDashPattern([],0);
+doc.text(pt("Téléphone :"),x,86);
+doc.setLineDashPattern([.5,1],0);doc.line(x,100,right,100);doc.setLineDashPattern([],0);
+doc.text(pt("Signature :"),x,123);
+doc.setDrawColor(120,120,120);doc.rect(x,129,pw,42);
 }
 })}
 catch(e){console.error(e);toast("Fiche de correction impossible : "+(e.message||e),"er")}}
