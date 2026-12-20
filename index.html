@@ -1368,13 +1368,15 @@ if(c.cod!=null&&T.tr!=null)txt.push("Le taux de réussite du CODEC s’établit 
 const V4=P.filter(p=>p.n&&p.g!=null).sort((a,b)=>b.g-a.g);
 if(V4.length>1){const bs=V4[0],wr=V4[V4.length-1];txt.push(bs.g===wr.g?"Les matières présentent le même pourcentage d’élèves ayant la moyenne ("+pc2(bs.g)+").":"Parmi les matières, "+bs.d+" est la mieux réussie ("+pc2(bs.g)+" des élèves ont la moyenne) et "+wr.d+" la moins réussie ("+pc2(wr.g)+").");const lo=V4.filter(p=>p.g<50);txt.push(lo.length?(lo.length>1?"Les matières sous 50 % sont : ":"La matière sous 50 % est : ")+lo.map(p=>p.d+" ("+pc2(p.g)+")").join(", ")+".":"Aucune matière n’est sous 50 %.")}
 if(hasP&&r0!=null&&T.tr!=null){const df=T.tr-r0;txt.push("Par rapport à "+ml(pm)+", "+(Math.abs(df)<0.05?"le taux de réussite reste stable à "+pc2(T.tr):"le taux de réussite "+(df>0?"progresse":"recule")+" de "+pc2(r0)+" à "+pc2(T.tr)+" ("+pts(df)+")")+".")}
-await dlPdf("Rapport_ecole_"+fslug(c.nom)+"_"+MO+".pdf",false,doc=>{const k=kit(doc),W=210;pdfHead(doc);pTx(doc,"RAPPORT DÉTAILLÉ DE L’ÉCOLE",W/2,72,{b:1,s:15,c:1});pTx(doc,String(c.nom).toUpperCase(),W/2,79,{b:1,s:12,c:1,mw:W-20});pTx(doc,"Mois : "+ml(MO),W/2,85,{s:10,c:1});k.y=94;k.t(intro,{g:2});
+const fmtIA=v=>v==null?null:Number(v.toFixed(2));let nr={intro,sections:{ecole:{ap:txt.join(" "),pb:""}},conclusion:""};
+nr=await rapportCommentaire("ecole",{ecole:{nom:c.nom,codec:c.codec||"Sans CODEC",effectif:T.eff,presents:T.pr,admis:T.ad,taux_presence:fmtIA(T.tp),taux_reussite:fmtIA(T.tr),taux_codec:fmtIA(c.cod),matieres:P.filter(p=>p.n&&p.g!=null).map(p=>({matiere:p.d,taux_eleves_ayant_moyenne:fmtIA(p.g)})),mois_precedent:hasP&&r0!=null?{mois:pm,taux_reussite:fmtIA(r0)}:null}},nr);
+await dlPdf("Rapport_ecole_"+fslug(c.nom)+"_"+MO+".pdf",false,doc=>{const k=kit(doc),W=210;pdfHead(doc);pTx(doc,"RAPPORT DÉTAILLÉ DE L’ÉCOLE",W/2,72,{b:1,s:15,c:1});pTx(doc,String(c.nom).toUpperCase(),W/2,79,{b:1,s:12,c:1,mw:W-20});pTx(doc,"Mois : "+ml(MO),W/2,85,{s:10,c:1});k.y=94;k.t(nr.intro,{g:2});
 k.h("Résultats généraux",VERT);
 k.tb(["","Effectif","Présents","% présence","Admis","% réussite"],[["Total",o.T],["Garçons",o.G],["Filles",o.F]].map(([l,x])=>[l,x.eff,x.pr,pc2(x.tp),x.ad,pc2(x.tr)]),{cs:{0:{halign:"left",cellWidth:30},1:{halign:"center"},2:{halign:"center"},3:{halign:"center"},4:{halign:"center"},5:{halign:"center"}},tc:5});
 k.h("Résultats par matière",VERT);domBloc(k,[{st:c.st}]);
 if(hasP&&r0!=null){k.h("Évolution depuis "+ml(pm),VERT);k.tb(["Indicateur",ml(pm),ml(MO),"Écart"],[["Taux de réussite",pc2(r0),pc2(T.tr),pts(T.tr-r0)]].concat(P.filter(p=>p.n).map(p=>{const q=P0.find(z=>z.d==p.d);return q&&q.n?[p.d,pc2(q.g),pc2(p.g),pts(p.g-q.g)]:[p.d,"–",pc2(p.g),"–"]})),{cs:{1:{halign:"center"},2:{halign:"center"},3:{halign:"center"}},ec:3})}
-if(txt.length){k.h("Analyse",VERT);txt.forEach(t=>k.t(t,{g:2}))}
-k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(),{s:8,c:GRIS});if(c.dir){k.need(30);pdfSign(doc,k.y+8)}});
+if(nr.sections.ecole.ap||nr.sections.ecole.pb){k.h("Analyse",VERT);if(nr.sections.ecole.ap)k.t(nr.sections.ecole.ap,{g:2});if(nr.sections.ecole.pb)k.t(nr.sections.ecole.pb,{g:2})}
+k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia),{s:8,c:GRIS});if(c.dir){k.need(30);pdfSign(doc,k.y+8)}});
 toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de produire le rapport : "+(e.message||e),"er")}finally{_w()}}
 /* ===== ÉCOLE : résultats du CODEC ===== */
 
