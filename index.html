@@ -570,7 +570,7 @@ function agentContext(){
  const districts=DS.map(d=>{const x=districtStats(d);return{district:d.nom,effectif:x.eff,presents:x.presents,admis:x.admis,taux_presence:fmt(x.tp),taux_reussite:fmt(x.p)}});
  const tri=[...SCH].map(s=>({ecole:s.nom,codec:s.codec||"Sans CODEC",presents:s.st.filter(x=>done(x.n)).length,taux:sp(s,"")})).filter(x=>x.taux!=null).sort((a,b)=>b.taux-a.taux||b.presents-a.presents||a.ecole.localeCompare(b.ecole,"fr"));
  const classement_ecoles=tri.map(x=>({rang:1+tri.filter(y=>y.taux>x.taux||(y.taux===x.taux&&y.presents>x.presents)).length,ecole:x.ecole,codec:x.codec,presents:x.presents,taux_reussite:fmt(x.taux)}));
- return{mois:MO,regle:rgLbl(rg()),ief:{effectif:t.eff,presents:t.pr,admis:t.ad,taux_presence:fmt(t.tp),taux_reussite:fmt(t.tr)},ecoles,codecs,districts,classement_ecoles};
+ return{niveau:"CM2",mois:MO,regle:rgLbl(rg()),ief:{effectif:t.eff,presents:t.pr,admis:t.ad,taux_presence:fmt(t.tp),taux_reussite:fmt(t.tr)},ecoles,codecs,districts,classement_ecoles};
 }
 V.agent=async()=>{
  await loadRes();const t=sts(SCH).T;
