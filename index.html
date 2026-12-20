@@ -564,9 +564,9 @@ const V={};
 
 let AGH=[];
 function agentContext(){
- const t=sts(SCH).T;
- return {mois:MO,regle:rgLbl(rg()),ief:{effectif:t.eff,presents:t.pr,admis:t.ad,taux_presence:t.tp,taux_reussite:t.tr},
- ecoles:SCH.map(s=>{const x=sts([s]).T;return{ecole:s.nom,codec:s.codec||"Sans CODEC",effectif:x.eff,presents:x.pr,admis:x.ad,taux_presence:x.tp,taux_reussite:x.tr}})};
+ const t=sts(SCH).T,fmt=v=>v==null?null:Number(v.toFixed(2));
+ return {mois:MO,regle:rgLbl(rg()),ief:{effectif:t.eff,presents:t.pr,admis:t.ad,taux_presence:fmt(t.tp),taux_reussite:fmt(t.tr)},
+ ecoles:SCH.map(s=>{const x=sts([s]).T;return{ecole:s.nom,codec:s.codec||"Sans CODEC",effectif:x.eff,presents:x.pr,admis:x.ad,taux_presence:fmt(x.tp),taux_reussite:fmt(x.tr)}})};
 }
 V.agent=async()=>{
  await loadRes();const t=sts(SCH).T;
