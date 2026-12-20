@@ -1150,7 +1150,7 @@ pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,82,{b:1,s:10,c
 const lot=rows.slice(p*LOT,(p+1)*LOT);
 doc.autoTable({
 startY:86,
-head:[[{content:"Code d’anonymat",rowSpan:2},{content:"Domaine : ....................................................",colSpan:2}],["Ressources","Compétences"]],
+head:[[{content:"Code d’anonymat",rowSpan:2},{content:"DOMAINE / ACTIVITÉ : ........................................",colSpan:2}],["Ressources","Compétences"]],
 body:lot.map(r=>[String(r.code),"",""]),
 theme:"grid",tableWidth:122,rowPageBreak:"avoid",pageBreak:"avoid",
 margin:{left:8,right:8,top:10,bottom:14},
