@@ -1026,7 +1026,22 @@ if(error)return toast(/does not exist|schema cache|could not find/i.test(error.m
 CEN_G=await loadCentres();CEN_L=null;RC={};toast("Centre renommé : "+r+".");
 if(FL.gt=="es")(FL.es?esDet():geEs());else if(FL.gt=="ce")ceDraw()}
 /* « Mon centre » : ajouté au menu dès que la réponse arrive, sans retarder l'affichage de l'accueil */
-function chefNav(){if(!isE()||!CHEF.length||document.querySelector('.side [data-v="centre"]'))return;const sp=document.querySelector('.side > div[style*="flex:1"]');if(!sp)return;sp.insertAdjacentHTML("beforebegin",`<button data-v="centre" onclick="go('centre')">${ic("school")}<span>Mon centre</span></button>`)}
+function chefNav(){
+if(!isE()||!CHEF.length)return;
+const side=document.querySelector('.side');
+if(side&&!side.querySelector('[data-v="centre"]')){
+const sp=side.querySelector('div[style*="flex:1"]');
+if(sp)sp.insertAdjacentHTML("beforebegin",`<button data-v="centre" onclick="go('centre')">${ic("school")}<span>Mon centre</span></button>`);
+}
+const mobile=document.querySelector('.mobile-menu-links');
+if(mobile&&!mobile.querySelector('[data-v="centre"]')){
+mobile.insertAdjacentHTML("beforeend",`<button data-v="centre" data-page="centre" onclick="go(this.dataset.page)">${ic("school",20)}<span>Mon centre</span></button>`);
+}
+const bottom=document.querySelector('.bn');
+if(bottom&&!bottom.querySelector('[data-v="centre"]')){
+bottom.insertAdjacentHTML("beforeend",`<button data-v="centre" onclick="go('centre')">${ic("school",20)}<span>Centre</span></button>`);
+}
+}
 /* ===== Mon centre : chef de centre (page du compte de l'école du directeur désigné) ===== */
 const MC={e:null,d:null,r:null,f:"all",q:""};
 async function chefLoad(){try{const{data,error}=await sb.rpc("chef_mes_essais");CHEF=error?[]:(data||[])}catch(_){CHEF=[]}}
