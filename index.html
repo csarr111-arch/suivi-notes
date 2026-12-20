@@ -1087,11 +1087,19 @@ const file=inp.files&&inp.files[0];inp.value="";if(!file)return;if(!MC.d||MC.d.d
 try{await needEJ();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.getWorksheet("Fiche de notes")||wb.worksheets[0];if(!ws)throw new Error("Feuille introuvable.");
 const h=ws.getRow(5),ix={};for(let c=1;c<=h.cellCount;c++)ix[String(h.getCell(c).text||"").trim().toLowerCase()]=c;
 const cc=ix.code,ac=ix.absent||null,cols=F.map(f=>ix[String(colH(f)).trim().toLowerCase()]);if(!cc||cols.some(v=>!v))throw new Error("Colonnes incorrectes : téléchargez le modèle du centre.");
-let n=0,abn=0,skip=0,bad=0;const seen=new Set();
+let abn=0,skip=0,bad=0;const seen=new Set(),lignes=[];
 for(let rr=6;rr<=ws.rowCount;rr++){const row=ws.getRow(rr),code=String(row.getCell(cc).text||"").trim();if(!code)continue;const target=MC.d.rows[rr-6];if(!target||String(target.code)!==code||seen.has(code)){skip++;continue}seen.add(code);
-for(let j=0;j<F.length;j++){const cell=row.getCell(cols[j]);if(cell.value==null||String(cell.text||"").trim()==="")continue;const v=Number(String(cell.text).trim().replace(",", ".")),f=F[j];if(!Number.isFinite(v)||v<0||v>f[3]||Math.abs(v*4-Math.round(v*4))>1e-9){bad++;continue}if(nm(target.notes&&target.notes[f[0]])&&Number(target.notes[f[0]])===v)continue;const z=await sb.rpc("chef_saisir",{p_essai:MC.e,p_code:Number(code),p_champ:f[0],p_val:v});if(z.error)throw new Error("Code "+code+" : "+z.error.message);target.notes=target.notes||{};target.notes[f[0]]=v;n++}
-if(ac){const av=String(row.getCell(ac).text||"").trim().toUpperCase();if(av==="OUI"||av==="NON"){const absent=av==="OUI";if(!!target.absent!==absent){const z=await sb.rpc("chef_absent",{p_essai:MC.e,p_code:Number(code),p_absent:absent});if(z.error)throw new Error("Absence code "+code+" : "+z.error.message);target.absent=absent;abn++}}}}
-await mcLoad();toast("Import terminé : "+n+" note(s), "+(ac?abn+" changement(s) d’absence, ":"")+" "+skip+" ligne(s) ignorée(s), "+bad+" note(s) invalide(s).");
+const l={code:Number(code),notes:{}};
+for(let j=0;j<F.length;j++){const cell=row.getCell(cols[j]);if(cell.value==null||String(cell.text||"").trim()==="")continue;const v=Number(String(cell.text).trim().replace(",",".")),f=F[j];if(!Number.isFinite(v)||v<0||v>f[3]||Math.abs(v*4-Math.round(v*4))>1e-9){bad++;continue}if(nm(target.notes&&target.notes[f[0]])&&Number(target.notes[f[0]])===v)continue;l.notes[f[0]]=v}
+if(ac){const av=String(row.getCell(ac).text||"").trim().toUpperCase();if(av==="OUI"||av==="NON"){const absent=av==="OUI";if(!!target.absent!==absent)l.absent=absent}}
+if(Object.keys(l.notes).length||l.absent!==undefined)lignes.push(l)}
+if(!lignes.length){toast("Rien à enregistrer : le fichier ne contient aucune nouveauté ("+skip+" ligne(s) ignorée(s), "+bad+" note(s) invalide(s)).");return}
+toast("Import en cours : "+lignes.length+" candidat(s) à enregistrer…");
+/* un seul appel par groupe de 60 candidats (au lieu d'un appel par note) */
+let sv=0,errs=[],ign=0;
+for(let i=0;i<lignes.length;i+=60){const z=await sb.rpc("chef_saisir_lot",{p_essai:MC.e,p_lignes:lignes.slice(i,i+60)});if(z.error)throw new Error(/does not exist|schema cache|could not find/i.test(z.error.message||"")?"exécutez d’abord migration_import_lot.sql dans Supabase.":z.error.message);const d=z.data;sv+=d.notes;abn+=d.absences;ign+=d.ignorees;errs=errs.concat(d.erreurs||[])}
+await mcLoad();
+toast("Import terminé : "+sv+" note(s), "+(ac?abn+" changement(s) d’absence, ":"")+skip+" ligne(s) ignorée(s), "+bad+" note(s) invalide(s)"+(ign?", "+ign+" ligne(s) d’absent(s) dont les notes sont ignorées":"")+(errs.length?", "+errs.length+" ligne(s) refusée(s) (code "+errs.slice(0,3).map(x=>x.code).join(", ")+(errs.length>3?"…":"")+" : "+errs[0].msg+")":"")+".",errs.length?"er":undefined);
 }catch(e){console.error(e);toast("Import impossible : "+(e.message||e),"er")}}
 async function mcFiche(){if(esOff())return;const x=CHEF.find(c=>c.essai_id==MC.e)||{},{data,error}=await sb.rpc("chef_fiche",{p_essai:MC.e});if(error)return toast(error.message,"er");await ficheAnon(data,x)}
 /* Fiches préparatoires du centre : accessibles uniquement avant délibération. */
