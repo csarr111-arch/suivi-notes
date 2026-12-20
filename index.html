@@ -548,9 +548,9 @@ async function chg(){const a=$("#n1").value;if(a.length<6||a!=$("#n2").value)ret
 const{error}=await sb.auth.updateUser({password:a});if(error)return $("#m").textContent=error.message;const r=await sb.rpc("mdp_change");if(r.error)return $("#m").textContent=r.error.message;boot()}
 
 /* ===== Structure générale et navigation ===== */
-const TT={centre:"Mon centre",home:"Accueil",saisie:"Saisie des notes",res:"Résultats du CODEC",ov:"Vue générale",ecr:"Résultats des écoles",clas:"Classement des écoles",codec:"Districts et CODEC",mydist:"MON DISTRICT",districts:"IEF",al:"Alertes et écoles à surveiller",cons:"Consultation des données",lx:"Listes et exports",ge:"Gestion des écoles",ga:"Gestion des administrateurs",dem:"Demandes d’accès"};
+const TT={centre:"Mon centre",home:"Accueil",saisie:"Saisie des notes",res:"Résultats du CODEC",ov:"Vue générale",ecr:"Résultats des écoles",clas:"Classement des écoles",codec:"Districts et CODEC",mydist:"MON DISTRICT",districts:"IEF",al:"Alertes et écoles à surveiller",cons:"Consultation des données",lx:"Listes et exports",ge:"Gestion des écoles",ga:"Gestion des administrateurs",dem:"Demandes d’accès",agent:"Agent IA"};
 let CHEF=[];
-const NAV=()=>isE()?[["home","Accueil","home"],["saisie","Saisie","edit"],["res","Résultats","trophy"],...(CHEF.length?[["centre","Mon centre","school"]]:[])]:[["ov","Vue générale","home"],["ecr","Résultats des écoles","school"],["clas","Classement des écoles","trophy"],...(MI?[["mydist","MON DISTRICT","folder"]]:[]),["districts","IEF","layers"],["al","Alertes","alert"],["cons","Consultation","folder"],["dem","Demandes d’accès","key"],...(pri()?[["lx","Listes et exports","folder"],["ge","Gestion des écoles","settings"],["ga","Administrateurs","shield"]]:[])];
+const NAV=()=>isE()?[["home","Accueil","home"],["saisie","Saisie","edit"],["res","Résultats","trophy"],...(CHEF.length?[["centre","Mon centre","school"]]:[])]:[["ov","Vue générale","home"],["ecr","Résultats des écoles","school"],["clas","Classement des écoles","trophy"],...(MI?[["mydist","MON DISTRICT","folder"]]:[]),["districts","IEF","layers"],["al","Alertes","alert"],["cons","Consultation","folder"],["dem","Demandes d’accès","key"],["agent","Agent IA","bot"],...(pri()?[["lx","Listes et exports","folder"],["ge","Gestion des écoles","settings"],["ga","Administrateurs","shield"]]:[])];
 function shell(){const nv=NAV(),ini=(isE()?E.nom:P.login).trim().slice(0,2).toUpperCase(),nom=isE()?E.nom:(pri()?"Administrateur principal":P.login);
 app(`<div class="app"><aside class="side"><div class="brand">${ic("book",22)}<div><b>Suivi des notes</b><span>CM2 · IEF de Tivaouane</span></div></div>${nv.map(n=>`<button data-v="${n[0]}" onclick="go('${n[0]}')">${ic(n[2])}<span>${n[1]}</span></button>`).join("")}<div style="flex:1"></div><hr>${pri()?`<button onclick="chgPriv()">${ic("key")}<span>Mon mot de passe</span></button>`:""}<button onclick="out()">${ic("logout")}<span>Déconnexion</span></button></aside>
 <div class="main"><header class="top"><div class="top-title"><button class="ib mobile-menu-btn" type="button" aria-label="Ouvrir le menu" title="Ouvrir le menu" onclick="openMenu()">☰</button><div><h1 id="pt"></h1><span class="mu">${isE()?esc(String(E.nom).toUpperCase()):"IEF TIVAOUANE"} · ANNÉE SCOLAIRE ${annL()}</span></div></div><div class="tr"><div class="stp" id="stp"></div><button class="ib header-alert" title="Notifications" onclick="bellM()">${ic("bell")}<span class="bdg hide" id="bb"></span></button><button class="ib" id="thb" title="Mode clair / sombre" onclick="tgl()">${ic(document.documentElement.dataset.theme=="dark"?"sun":"moon")}</button><div class="who"><i>${esc(ini)}</i><span><b>${esc(nom)}</b><br><small class="mu">${isE()?"École":pri()?"Principal":"Lecture seule"}</small></span></div><button class="ib header-logout" title="Déconnexion" onclick="out()">${ic("logout")}</button></div></header><main id="vw"></main><footer class="cp">${CP}</footer></div>
@@ -561,6 +561,45 @@ function openMenu(){const m=$("#mobileMenu");if(m)m.classList.add("open")}functi
 async function go(v){closeMenu();if(VOIXON)voixStop();CURV=v;document.querySelectorAll("[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==v));$("#pt").textContent=TT[v];$("#stp").innerHTML=stp();$("#vw").innerHTML=skel();
 try{await V[v]()}catch(e){$("#vw").innerHTML=empty("Une erreur est survenue",esc(e.message||e),`<button class="btn" onclick="go('${v}')">Réessayer</button>`,"alert")}window.scrollTo(0,0)}
 const V={};
+
+let AGH=[];
+function agentContext(){
+ const t=sts(SCH).T;
+ return {mois:MO,regle:rgLbl(rg()),ief:{effectif:t.eff,presents:t.pr,admis:t.ad,taux_presence:t.tp,taux_reussite:t.tr},
+ ecoles:SCH.map(s=>{const x=sts([s]).T;return{ecole:s.nom,codec:s.codec||"Sans CODEC",effectif:x.eff,presents:x.pr,admis:x.ad,taux_presence:x.tp,taux_reussite:x.tr}})};
+}
+V.agent=async()=>{
+ await loadRes();const t=sts(SCH).T;
+ $("#vw").innerHTML='<div class="dash-head"><div><div class="dash-eyebrow">ASSISTANCE AUX ADMINISTRATEURS</div><h2>Agent IA de l’IEF</h2><p>Questions sur les résultats mensuels et les écoles · données agrégées uniquement.</p></div></div>'+
+ '<div class="card" style="max-width:900px"><p class="mu">Périmètre : '+esc(ml(MO))+'. L’agent utilise les calculs officiels de l’application (effectifs, présents, admis, taux). Il ne consulte aucune donnée nominative des élèves et ne peut rien modifier. Si une donnée manque, il le signale.</p>'+
+ '<div class="kg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kc"><div><small>Écoles validées</small><b>'+SCH.length+'</b></div></div><div class="kc"><div><small>Présents</small><b>'+t.pr+'</b></div></div><div class="kc"><div><small>Taux de réussite IEF</small><b>'+(t.tr==null?"–":pc2(t.tr))+'</b></div></div></div>'+
+ '<div id="agentConversation" style="display:flex;flex-direction:column;gap:10px;margin:16px 0;max-height:48vh;overflow:auto"></div><label for="agentQuestion" class="mu">Votre question</label>'+
+ '<textarea id="agentQuestion" rows="3" maxlength="1200" style="width:100%;resize:vertical" placeholder="Ex. : Quelles écoles ont le taux de réussite le plus faible ce mois-ci ?" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();agentSend()}"></textarea>'+
+ '<div class="tbr" style="justify-content:flex-end;margin-top:8px"><span class="mu" id="agentStatus"></span><button class="btn pr" id="agentSendBtn" onclick="agentSend()">Envoyer</button></div></div>';
+ agentDraw();
+};
+function agentDraw(){
+ const box=$("#agentConversation");if(!box)return;
+ box.innerHTML=AGH.map(m=>'<div style="align-self:'+(m.role==="user"?"flex-end":"stretch")+';max-width:'+(m.role==="user"?"85%":"100%")+';background:var(--sf2);border:1px solid var(--bd);border-radius:12px;padding:11px 13px"><b style="font-size:12px;color:var(--mu)">'+(m.role==="user"?"Vous":"Agent IA")+'</b><div style="white-space:pre-wrap;margin-top:4px">'+esc(m.text)+'</div></div>').join("");
+ box.scrollTop=box.scrollHeight;
+}
+async function agentSend(){
+ if(!P||!["principal","admin_ro"].includes(P.role))return toast("Accès réservé aux administrateurs.","er");
+ const input=$("#agentQuestion"),btn=$("#agentSendBtn"),status=$("#agentStatus"),q=(input?.value||"").trim();
+ if(!q)return;if(q.length>1200)return toast("Question trop longue.","er");
+ input.disabled=true;btn.disabled=true;status.textContent="Analyse des données…";AGH.push({role:"user",text:q});agentDraw();input.value="";
+ try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);let result;
+  try{result=await sb.functions.invoke("rapport-ia",{body:{type:"agent",question:q,context:agentContext(),history:AGH.slice(-7,-1)},signal:controller.signal})}
+  finally{clearTimeout(timer)}
+  if(result.error)throw new Error(result.error.message||"Service IA indisponible");
+  const answer=result.data?.answer;if(typeof answer!=="string"||!answer.trim())throw new Error("Réponse IA invalide");
+  AGH.push({role:"assistant",text:answer.trim()});
+ }catch(e){
+  AGH.push({role:"assistant",text:/abort|timeout/i.test(String(e))?"Le délai de réponse est dépassé. Réessayez dans un instant.":"Je ne peux pas répondre pour le moment : "+(e.message||"service indisponible")+". Aucune information n’a été inventée."});
+ }finally{input.disabled=false;btn.disabled=false;status.textContent="";agentDraw();input.focus()}
+}
+
 
 /* ===== ÉCOLE : données ===== */
 async function loadSch(){await flushAll();await loadRegles();const sn0=SN;const{data:el,error}=await sb.from("eleves").select("*").eq("ecole_id",E.id);if(error)throw error;ST.el=el||[];ST.M={};ST.el.forEach(s=>ST.M[s.id]=s);ST.N={};
@@ -705,19 +744,20 @@ k.t=(t,o={})=>{if(!t)return;const s=o.s||10;doc.setFont("helvetica",o.b?"bold":"
 k.h=(t,col)=>{k.need(48);k.y+=3;doc.setFillColor(...col);doc.rect(m,k.y,W-2*m,7.5,"F");doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(255);doc.text(doc.splitTextToSize(pt(t),W-2*m-4)[0],m+2,k.y+5.1);k.y+=11};
 k.tb=(head,body,o={})=>{if(!body.length)return;k.need(24);doc.autoTable({head:[head],body:body.map(r=>r.map(c=>pt(c))),startY:k.y,theme:"grid",margin:{left:m,right:m,bottom:16},rowPageBreak:"avoid",styles:{font:"helvetica",fontSize:8.5,cellPadding:1.6,lineColor:[20,20,20],lineWidth:0.15,textColor:[20,20,20],valign:"middle"},headStyles:{fillColor:o.fc||[35,95,70],textColor:255,halign:"center"},columnStyles:o.cs||{},didParseCell:d=>{if(d.section=="body"&&d.column.index==o.ec){const v=String(d.cell.raw);d.cell.styles.fontStyle="bold";d.cell.styles.textColor=v.startsWith("-")?[170,30,30]:[20,110,60]}if(o.sub&&d.section=="body"&&!String(d.row.raw[0]).startsWith("- ")){d.cell.styles.fontStyle="bold";d.cell.styles.fillColor=[232,243,236]}if(d.section=="body"&&d.column.index==o.tc){const v=parseFloat(String(d.cell.raw).replace(",","."));d.cell.styles.fontStyle="bold";d.cell.styles.textColor=v<50?[170,30,30]:[20,110,60]}if(d.section=="body"&&d.column.index==o.vc){d.cell.styles.fontStyle="bold";d.cell.styles.textColor=String(d.cell.raw).startsWith("Insuffisant")?[170,30,30]:[20,110,60]}}});k.y=doc.lastAutoTable.finalY+4};
 return k}
-const VERT=[35,95,70],ROUGE=[170,40,40],GRIS=[110,110,110],noteIA=()=>"Les commentaires de ce rapport sont générés automatiquement à partir des chiffres de la plateforme.";
+const VERT=[35,95,70],ROUGE=[170,40,40],GRIS=[110,110,110],noteIA=(ia)=>ia?"Commentaire assisté par IA à partir des données agrégées ; les chiffres restent ceux calculés par l’application.":"Commentaire automatique de secours, fondé sur les chiffres calculés par la plateforme.";
+async function rapportCommentaire(type,data,fallback){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);let r;try{r=await sb.functions.invoke("rapport-ia",{body:{type,data},signal:controller.signal})}finally{clearTimeout(timer)}if(r.error||!r.data||typeof r.data.intro!=="string"||!r.data.sections)return fallback;const keys=Object.keys(fallback.sections||{});if(keys.some(k=>!r.data.sections[k]||typeof r.data.sections[k].ap!=="string"||typeof r.data.sections[k].pb!=="string"))return fallback;return{...fallback,intro:r.data.intro,sections:r.data.sections,conclusion:typeof r.data.conclusion==="string"?r.data.conclusion:fallback.conclusion,ia:true}}catch(_){return fallback}}
 function rapWait(){const m=document.createElement("div");m.className="rapw";m.setAttribute("role","status");m.innerHTML='<div><div class="spn"></div><b>Préparation du rapport…</b><p>Ne fermez pas la page : le téléchargement démarre automatiquement.</p></div>';document.body.appendChild(m);return()=>m.remove()}
 async function rapCodec(id){const d=DS.find(x=>x.id==id);if(!d)return;const _w=rapWait();
 try{await loadRes();const ref=refIEF(),z=districtStats(d),A=ref==null?[]:z.codecs.map(c=>anaCodec(c,ref)).filter(c=>c.p!=null).sort(rateSort);if(!A.length)return toast("Aucune saisie complète ce mois-ci : rapport impossible.","er");
-const dn={nom:d.nom,schools:z.schools},nr=fbCodec(A,dn,ref),
-rw=r=>[r.nom,r.presents,r.admis,pc2(r.p),r.eff==null?"–":pts(r.eff)],cs={1:{halign:"center",cellWidth:20},2:{halign:"center",cellWidth:18},3:{halign:"center",cellWidth:24},4:{halign:"center",cellWidth:34}},hd=["École","Présents","Admis","Taux","Écart avec l’IEF"];
+const dn={nom:d.nom,schools:z.schools};let nr=fbCodec(A,dn,ref);nr=await rapportCommentaire("codec",{ief_taux:ref,codec_nom:d.nom,codecs:A.map(c=>({id:c.id,nom:c.nom,taux:c.p,ecart_avec_ief_pts:c.eff,au_dessus_du_taux_ief:c.haut.map(rs),sous_le_taux_ief:c.bas.map(rs),sans_saisie_complete:c.sans}))},nr);
+const rw=r=>[r.nom,r.presents,r.admis,pc2(r.p),r.eff==null?"–":pts(r.eff)],cs={1:{halign:"center",cellWidth:20},2:{halign:"center",cellWidth:18},3:{halign:"center",cellWidth:24},4:{halign:"center",cellWidth:34}},hd=["École","Présents","Admis","Taux","Écart avec l’IEF"];
 await dlPdf("Rapport_CODEC_"+fslug(d.nom)+"_"+MO+".pdf",false,doc=>{const k=kit(doc),W=210;pdfHead(doc);pTx(doc,"RAPPORT D’ANALYSE DES CODEC",W/2,72,{b:1,s:15,c:1});pTx(doc,"DISTRICT DE "+String(d.nom).toUpperCase(),W/2,79,{b:1,s:12,c:1,mw:W-20});pTx(doc,"Mois : "+ml(MO),W/2,85,{s:10,c:1});pTx(doc,"Taux de référence (IEF) : "+pc2(ref),W/2,91,{b:1,s:10.5,c:1});k.y=98;k.t(nr.intro,{g:2});
 A.forEach(c=>{const s=nr.sections[String(c.id)]||{};k.h(c.nom+" - "+pc2(c.p)+" ("+c.admis+" admis / "+c.presents+" présents · "+c.nbEc+" école"+(c.nbEc>1?"s":"")+")",VERT);k.t(s.ap,{g:1});
 if(c.haut.length){k.t("Écoles au-dessus du taux de l’IEF (elles tirent l’IEF vers le haut)",{b:1,s:9.5,c:VERT});k.tb(hd,c.haut.map(rw),{cs,ec:4})}
 if(c.bas.length||s.pb){k.t("Points d’attention : écoles sous le taux de l’IEF (elles tirent l’IEF vers le bas)",{b:1,s:10,c:ROUGE});k.t(s.pb,{g:1});k.tb(hd,c.bas.map(rw),{cs,ec:4,fc:ROUGE})}
 domBloc(k,SCH.filter(s=>s.codec_id==c.id));
 if(c.sans.length)k.t("Sans saisie complète (non comptées dans le taux) : "+c.sans.join(", "),{s:8.5,c:GRIS,g:2})});
-if(nr.conclusion)k.t(nr.conclusion,{g:2});k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia,nr.err),{s:8,c:GRIS})});
+if(nr.conclusion)k.t(nr.conclusion,{g:2});k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia),{s:8,c:GRIS})});
 toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de produire le rapport : "+(e.message||e),"er")}finally{_w()}}
 async function rapCodecSyn(id){const d=DS.find(x=>x.id==id);if(!d)return;const _w=rapWait();
 try{await loadRes();const ref=refIEF(),z=districtStats(d),A=ref==null?[]:z.codecs.map(c=>anaCodec(c,ref)).filter(c=>c.p!=null).sort(rateSort),dd=ref==null?null:anaDist(d,ref);if(!A.length||!dd||dd.p==null)return toast("Aucune saisie complète ce mois-ci : rapport impossible.","er");
@@ -733,14 +773,14 @@ const r=await modal({t:"Télécharger le rapport (PDF)",b:`<p class="mu">Choisis
 if(id)return r=="s"?rapCodecSyn(id):rapCodec(id);return r=="s"?rapIEFSyn():rapIEF()}
 async function rapIEF(){const _w=rapWait();
 try{await loadRes();const tot=totalStats(SCH),ref=tot.p,A=ref==null?[]:DS.map(d=>anaDist(d,ref)).filter(x=>x.p!=null).sort(rateSort);if(!A.length)return toast("Aucune saisie complète ce mois-ci : rapport impossible.","er");
-const nr=fbIEF({tot,ds:A}),
-cs={0:{cellWidth:18,halign:"center"},2:{halign:"center",cellWidth:20},3:{halign:"center",cellWidth:18},4:{halign:"center",cellWidth:24},5:{halign:"center",cellWidth:34}};
+let nr=fbIEF({tot,ds:A});nr=await rapportCommentaire("ief",{ief:{taux:ref,presents:tot.presents,admis:tot.admis},districts:A.map(d=>({id:d.id,nom:d.nom,taux:d.p,ecart_avec_ief_pts:d.eff,codec_en_hausse:d.hausse.map(rs),codec_en_baisse:d.baisse.map(rs)}))},nr);
+const cs={0:{cellWidth:18,halign:"center"},2:{halign:"center",cellWidth:20},3:{halign:"center",cellWidth:18},4:{halign:"center",cellWidth:24},5:{halign:"center",cellWidth:34}};
 await dlPdf("Rapport_districts_IEF_"+MO+".pdf",false,doc=>{const k=kit(doc),W=210;pdfHead(doc);pTx(doc,"RAPPORT D’ANALYSE DES DISTRICTS",W/2,72,{b:1,s:15,c:1});pTx(doc,"IEF DE TIVAOUANE",W/2,79,{b:1,s:12,c:1});pTx(doc,"Mois : "+ml(MO),W/2,85,{s:10,c:1});pTx(doc,"Taux de référence (IEF) : "+pc2(ref),W/2,91,{b:1,s:10.5,c:1});k.y=98;k.t(nr.intro,{g:2});
 k.tb(["Rang","District","Présents","Admis","Taux","Écart avec l’IEF"],A.map((d,i)=>[i+1,d.nom,d.presents,d.admis,pc2(d.p),d.eff==null?"–":pts(d.eff)]),{cs:{0:{cellWidth:14,halign:"center"},2:{halign:"center",cellWidth:22},3:{halign:"center",cellWidth:20},4:{halign:"center",cellWidth:24},5:{halign:"center",cellWidth:34}},ec:5});
 k.h("Résultats par domaine à l’échelle de l’IEF",VERT);domBloc(k,SCH);
 A.forEach(d=>{const s=nr.sections[String(d.id)]||{};k.h(d.nom+" - "+pc2(d.p)+" ("+d.admis+" admis / "+d.presents+" présents · "+d.nbEc+" école"+(d.nbEc>1?"s":"")+")",VERT);k.t(s.ap,{g:1});k.t(s.pb,{g:1});
 const rows=[...d.hausse.map(c=>["Hausse",c.nom,c.presents,c.admis,pc2(c.p),pts(c.eff)]),...d.baisse.map(c=>["Baisse",c.nom,c.presents,c.admis,pc2(c.p),pts(c.eff)])];if(rows.length)k.tb(["Sens","CODEC","Présents","Admis","Taux","Écart avec l’IEF"],rows,{cs,ec:5});domBloc(k,SCH.filter(s=>s.district_id==d.id))});
-if(nr.conclusion)k.t(nr.conclusion,{g:2});k.need(54);k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia,nr.err),{s:8,c:GRIS});k.need(36);pdfSignR(doc,k.y+8,SIGN_IEF,"")});
+if(nr.conclusion)k.t(nr.conclusion,{g:2});k.need(54);k.t(PNOTE,{s:8,c:GRIS,g:1});k.t(noteIA(nr.ia),{s:8,c:GRIS});k.need(36);pdfSignR(doc,k.y+8,SIGN_IEF,"")});
 toast("Rapport téléchargé.")}catch(e){console.error(e);toast("Impossible de produire le rapport : "+(e.message||e),"er")}finally{_w()}}
 async function rapIEFSyn(){const _w=rapWait();
 try{await loadRes();const tot=totalStats(SCH),ref=tot.p,A=ref==null?[]:DS.map(d=>anaDist(d,ref)).filter(x=>x.p!=null).sort(rateSort);if(!A.length)return toast("Aucune saisie complète ce mois-ci : rapport impossible.","er");
