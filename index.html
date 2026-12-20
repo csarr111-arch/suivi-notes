@@ -1145,29 +1145,28 @@ for(let p=0;p<total;p++){
 if(p>0)doc.addPage();
 const W=doc.internal.pageSize.getWidth();
 pdfHead(doc);
-pTx(doc,"FICHE DE CORRECTION",W/2,69,{b:1,s:14,c:1,mw:W-24});
-pTx(doc,esTitre(z.x),W/2,77,{b:1,s:9.5,c:1,mw:W-24});
-pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,85,{b:1,s:10,c:1,mw:W-24});
+pTx(doc,"FICHE DE CORRECTION",W/2,66,{b:1,s:14,c:1,mw:W-24});
+pTx(doc,esTitre(z.x),W/2,74,{b:1,s:9.5,c:1,mw:W-24});
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,82,{b:1,s:10,c:1,mw:W-24});
 const lot=rows.slice(p*LOT,(p+1)*LOT);
 doc.autoTable({
-startY:91,
+startY:86,
 head:[[{content:"Code d’anonymat",rowSpan:2},{content:"Domaine : ....................................................",colSpan:2}],["Ressources","Compétences"]],
 body:lot.map(r=>[String(r.code),"",""]),
 theme:"grid",tableWidth:122,rowPageBreak:"avoid",pageBreak:"avoid",
 margin:{left:8,right:8,top:10,bottom:14},
-styles:{fontSize:8,cellPadding:1.1,minCellHeight:4.2,halign:"center",valign:"middle",overflow:"linebreak",lineColor:[90,90,90],lineWidth:.18,textColor:20},
+styles:{fontSize:8,cellPadding:1.1,minCellHeight:4.4,halign:"center",valign:"middle",overflow:"linebreak",lineColor:[90,90,90],lineWidth:.18,textColor:20},
 headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",halign:"center",valign:"middle",fontSize:8},
 columnStyles:{0:{cellWidth:25,fontStyle:"bold",halign:"center"},1:{cellWidth:48},2:{cellWidth:48}}
 });
 const x=137,right=W-8,pw=right-x;
-doc.setDrawColor(90,90,90);doc.setLineWidth(.25);doc.line(133,91,133,274);
 doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(20);
-doc.text(pt("Prénom et Nom du correcteur :"),x,103,{maxWidth:pw});
-doc.setLineDashPattern([.5,1],0);doc.line(x,117,right,117);doc.setLineDashPattern([],0);
-doc.text(pt("Téléphone :"),x,137);
-doc.setLineDashPattern([.5,1],0);doc.line(x,151,right,151);doc.setLineDashPattern([],0);
-doc.text(pt("Signature :"),x,174);
-doc.setDrawColor(120,120,120);doc.rect(x,180,pw,42);
+doc.text(pt("Prénom et Nom du correcteur :"),x,98,{maxWidth:pw});
+doc.setLineDashPattern([.5,1],0);doc.line(x,112,right,112);doc.setLineDashPattern([],0);
+doc.text(pt("Téléphone :"),x,132);
+doc.setLineDashPattern([.5,1],0);doc.line(x,146,right,146);doc.setLineDashPattern([],0);
+doc.text(pt("Signature :"),x,169);
+doc.setDrawColor(120,120,120);doc.rect(x,175,pw,42);
 }
 })}
 catch(e){console.error(e);toast("Fiche de correction impossible : "+(e.message||e),"er")}}
