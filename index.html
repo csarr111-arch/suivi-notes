@@ -787,7 +787,7 @@ const needP=async()=>{await LJ("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5
 const pt=t=>String(t??"").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/…/g,"...");
 const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));
 async function dlPdf(name,land,draw){await needP();const doc=new window.jspdf.jsPDF({orientation:land?"landscape":"portrait",unit:"mm",format:"a4"});draw(doc);
-const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(110);doc.text(pt(CP),W/2,H-10,{align:"center"});doc.text("Page "+i+"/"+n,W/2,H-6,{align:"center"})}
+const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(110);doc.text(pt(CP),W/2,H-10,{align:"center"});if(!String(name).startsWith("Fiches_correction_"))doc.text("Page "+i+"/"+n,W/2,H-6,{align:"center"})}
 doc.save(name)}
 const pTx=(doc,t,x,y,o={})=>{doc.setFont("helvetica",o.b?"bold":"normal");doc.setFontSize(o.s||10);doc.setTextColor(20);doc.text(pt(t),x,y,{align:o.c?"center":"left",maxWidth:o.mw})};
 async function ficheM(){const r=await modal({t:"Exporter (PDF)",b:`<p class="mu">Documents PDF non modifiables, prêts à imprimer.</p><label style="color:var(--tx)"><input type="radio" name="fm" value="n" checked style="width:auto;margin-right:8px">Fiche de notes de ${ml(MO)}</label><label style="color:var(--tx)"><input type="radio" name="fm" value="r" style="width:auto;margin-right:8px">Fiche de réussite de ${ml(MO)} (élèves admis par ordre de mérite)</label>`,ok:"Générer",val:m=>m.querySelector("input[name=fm]:checked").value});if(!r)return;
@@ -1143,42 +1143,31 @@ const fn="Fiches_correction_"+fslug(z.x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
 try{await dlPdf(fn,false,doc=>{
 for(let p=0;p<total;p++){
 if(p>0)doc.addPage();
-const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+const W=doc.internal.pageSize.getWidth();
 pdfHead(doc);
-pTx(doc,"FICHE DE CORRECTION",W/2,70,{b:1,s:15,c:1,mw:W-24});
-pTx(doc,esTitre(z.x),W/2,78,{b:1,s:10,c:1,mw:W-24});
-pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,86,{b:1,s:11,c:1,mw:W-24});
+pTx(doc,"FICHE DE CORRECTION",W/2,69,{b:1,s:14,c:1,mw:W-24});
+pTx(doc,esTitre(z.x),W/2,77,{b:1,s:9.5,c:1,mw:W-24});
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,85,{b:1,s:10,c:1,mw:W-24});
 const lot=rows.slice(p*LOT,(p+1)*LOT);
-const top=[{content:"Code d’anonymat",rowSpan:2},{content:"Domaine : ........................................",colSpan:2}];
 doc.autoTable({
-startY:92,
-head:[top,["R","C"]],
+startY:91,
+head:[[{content:"Code d’anonymat",rowSpan:2},{content:"Domaine : ....................................................",colSpan:2}],["Ressources","Compétences"]],
 body:lot.map(r=>[String(r.code),"",""]),
-theme:"grid",
-tableWidth:122,
-rowPageBreak:"avoid",
-pageBreak:"avoid",
-margin:{left:8,right:8,top:12,bottom:17},
-styles:{fontSize:7.5,cellPadding:0.7,minCellHeight:3.9,halign:"center",valign:"middle",overflow:"linebreak",lineColor:[90,90,90],lineWidth:.15,textColor:20},
+theme:"grid",tableWidth:122,rowPageBreak:"avoid",pageBreak:"avoid",
+margin:{left:8,right:8,top:10,bottom:14},
+styles:{fontSize:8,cellPadding:1.1,minCellHeight:4.2,halign:"center",valign:"middle",overflow:"linebreak",lineColor:[90,90,90],lineWidth:.18,textColor:20},
 headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",halign:"center",valign:"middle",fontSize:8},
 columnStyles:{0:{cellWidth:25,fontStyle:"bold",halign:"center"},1:{cellWidth:48},2:{cellWidth:48}}
 });
 const x=137,right=W-8,pw=right-x;
-doc.setDrawColor(90,90,90);doc.setLineWidth(.25);doc.line(133,92,133,266);
+doc.setDrawColor(90,90,90);doc.setLineWidth(.25);doc.line(133,91,133,274);
 doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(20);
 doc.text(pt("Prénom et Nom du correcteur :"),x,103,{maxWidth:pw});
-doc.setLineDashPattern([.5,1],0);doc.line(x,117,right,117);
-doc.setLineDashPattern([],0);
+doc.setLineDashPattern([.5,1],0);doc.line(x,117,right,117);doc.setLineDashPattern([],0);
 doc.text(pt("Téléphone :"),x,137);
-doc.setLineDashPattern([.5,1],0);doc.line(x,151,right,151);
-doc.setLineDashPattern([],0);
+doc.setLineDashPattern([.5,1],0);doc.line(x,151,right,151);doc.setLineDashPattern([],0);
 doc.text(pt("Signature :"),x,174);
-doc.setDrawColor(120,120,120);doc.rect(x,180,pw,36);
-doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(70);
-doc.text(pt("R : Ressources"),x,237);
-doc.text(pt("C : Compétences"),x,246);
-doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(90);
-doc.text(pt("Candidats "+(p*LOT+1)+" à "+(p*LOT+lot.length)+" · Fiche "+(p+1)+"/"+total),W/2,275,{align:"center"});
+doc.setDrawColor(120,120,120);doc.rect(x,180,pw,42);
 }
 })}
 catch(e){console.error(e);toast("Fiche de correction impossible : "+(e.message||e),"er")}}
