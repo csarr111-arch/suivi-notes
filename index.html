@@ -1137,15 +1137,50 @@ catch(e){console.error(e);toast("Liste d’appel impossible : "+(e.message||e),"
 async function mcPdfCorrection(){
 const z=await mcPdfRows();if(!z)return;
 const rows=[...(MC.d.rows||[])].sort((a,b)=>(Number(a.code)||0)-(Number(b.code)||0));
-const groups=[["Langue et Communication",2],["Mathématiques",2],["Découverte du Monde",2],["EDD / Éducation Religieuse",2],["Dessin",1],["Arabe / Français (facultatif)",1]];
-const top=[{content:"Code d’anonymat",rowSpan:2},...groups.map(g=>({content:g[0],colSpan:g[1]}))];
-const sub=F.map(f=>(String(f[2]||"Note").startsWith("Ressources")?"Ressources":f[2]||"Note")+" /"+f[3]);
-const fn="Fiche_correction_"+fslug(z.x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
-try{await dlPdf(fn,true,doc=>{const W=doc.internal.pageSize.getWidth();pdfHead(doc);
+if(!rows.length)return toast("Aucun code d’anonymat à imprimer.","er");
+const LOT=40,total=Math.ceil(rows.length/LOT);
+const fn="Fiches_correction_"+fslug(z.x.nom)+"_"+fslug(MC.d.centre_nom)+".pdf";
+try{await dlPdf(fn,false,doc=>{
+for(let p=0;p<total;p++){
+if(p>0)doc.addPage();
+const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+pdfHead(doc);
 pTx(doc,"FICHE DE CORRECTION",W/2,70,{b:1,s:15,c:1,mw:W-24});
-pTx(doc,esTitre(z.x),W/2,78,{b:1,s:11,c:1,mw:W-24});
-pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,86,{b:1,s:12,c:1,mw:W-24});
-doc.autoTable({startY:92,head:[top,sub],body:rows.map(r=>[String(r.code),...F.map(f=>r.notes&&nm(r.notes[f[0]])?String(r.notes[f[0]]):"")]),theme:"grid",rowPageBreak:"avoid",margin:{left:8,right:8,top:12,bottom:14},styles:{fontSize:7.5,cellPadding:1.5,minCellHeight:10,halign:"center",valign:"middle",overflow:"linebreak",lineColor:[110,110,110],lineWidth:.15,textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",halign:"center",fontSize:7.5},columnStyles:{0:{cellWidth:22,fontStyle:"bold",halign:"center"}}})})}
+pTx(doc,esTitre(z.x),W/2,78,{b:1,s:10,c:1,mw:W-24});
+pTx(doc,"CENTRE : "+String(MC.d.centre_nom||"").toUpperCase(),W/2,86,{b:1,s:11,c:1,mw:W-24});
+const lot=rows.slice(p*LOT,(p+1)*LOT);
+const top=[{content:"Code d’anonymat",rowSpan:2},{content:"Domaine : ........................................",colSpan:2}];
+doc.autoTable({
+startY:92,
+head:[top,["R","C"]],
+body:lot.map(r=>[String(r.code),"",""]),
+theme:"grid",
+tableWidth:122,
+rowPageBreak:"avoid",
+pageBreak:"avoid",
+margin:{left:8,right:8,top:12,bottom:17},
+styles:{fontSize:7.5,cellPadding:0.7,minCellHeight:3.9,halign:"center",valign:"middle",overflow:"linebreak",lineColor:[90,90,90],lineWidth:.15,textColor:20},
+headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold",halign:"center",valign:"middle",fontSize:8},
+columnStyles:{0:{cellWidth:25,fontStyle:"bold",halign:"center"},1:{cellWidth:48},2:{cellWidth:48}}
+});
+const x=137,right=W-8,pw=right-x;
+doc.setDrawColor(90,90,90);doc.setLineWidth(.25);doc.line(133,92,133,266);
+doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(20);
+doc.text(pt("Prénom et Nom du correcteur :"),x,103,{maxWidth:pw});
+doc.setLineDashPattern([.5,1],0);doc.line(x,117,right,117);
+doc.setLineDashPattern([],0);
+doc.text(pt("Téléphone :"),x,137);
+doc.setLineDashPattern([.5,1],0);doc.line(x,151,right,151);
+doc.setLineDashPattern([],0);
+doc.text(pt("Signature :"),x,174);
+doc.setDrawColor(120,120,120);doc.rect(x,180,pw,36);
+doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(70);
+doc.text(pt("R : Ressources"),x,237);
+doc.text(pt("C : Compétences"),x,246);
+doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(90);
+doc.text(pt("Candidats "+(p*LOT+1)+" à "+(p*LOT+lot.length)+" · Fiche "+(p+1)+"/"+total),W/2,275,{align:"center"});
+}
+})}
 catch(e){console.error(e);toast("Fiche de correction impossible : "+(e.message||e),"er")}}
 async function mcDel(){const mq=MC.d.rows.length-mcSv();if(mq>0)return toast("Il reste "+mq+" candidat(s) sans notes complètes (ni absence cochée).","er");if(esOff())return;
 if(!await mcPwd("Délibération terminée",`<p>Valider la fin de la délibération du centre <b>${esc(MC.d.centre_nom)}</b> ?</p><p>La saisie sera <b>verrouillée</b> et les noms des candidats seront affichés avec leurs résultats. Seul l’administrateur principal pourra rouvrir la saisie.</p>`))return;
