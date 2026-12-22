@@ -885,25 +885,22 @@ FIG[m]=!!fz;RC={};const s=$("#stp");if(s)s.innerHTML=stp();toast(ml(m)+(fz?" est
 
 
 /* ===== Essais départementaux (administrateur principal) ===== */
-let ESS=[],ESJ=[],ESR=[],ES1=null,ESMS=false;
+let ESS=[],ESR=[],ES1=null,ESMS=false;
 const esDate=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}catch(_){return d||""}};
 const esPeriode=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"}).toUpperCase()}catch(_){return d||""}};
 const esTitre=e=>String(e&&e.nom||"ESSAI DÉPARTEMENTAL")+" · "+esPeriode(e&&e.date_essai);
 const esErr=m=>(m||"Erreur inconnue (aucun message retourné par Supabase).");
 const esOff=()=>{if(navigator.onLine)return false;toast("Cette action demande une connexion Internet.","er");return true};
 const esPill=e=>`<span class="pill ${e.statut=="ouvert"?"pct-dark":e.statut=="cloture"?"pct-light":"pct-orange"}">${e.statut=="ouvert"?"Ouvert":e.statut=="cloture"?"Clôturé":"Brouillon"}</span>`;
-const ES_ACT={creation:"Créé",modification:"Modifié",suppression:"Supprimé",chef:"Chef de centre",ouverture:"Ouvert",annulation:"Ouverture annulée",maj:"Candidats mis à jour",deliberation:"Délibération",reouverture:"Centre rouvert",centre:"Centre renommé"};
 async function geEs(){
 if(FL.es)return esDet();
-const[a,b]=await Promise.all([sb.from("essais").select("*").order("date_essai",{ascending:false}).order("id",{ascending:false}),sb.from("essais_journal").select("*").order("le",{ascending:false}).limit(15)]);
+const a=await sb.from("essais").select("*").order("date_essai",{ascending:false}).order("id",{ascending:false});
 const esErrors=[];
 if(a.error)esErrors.push({source:"Table essais",error:a.error});
-if(b.error)esErrors.push({source:"Table essais_journal",error:b.error});
-ESMS=esErrors.length>0;ESS=a.data||[];ESJ=b.data||[];
+ESMS=esErrors.length>0;ESS=a.data||[];
 const esErrorHtml=esErrors.map(x=>`<div style="margin:10px 0;padding:10px;border:1px solid var(--bd);border-radius:10px"><b>${esc(x.source)}</b><p class="err" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0">Erreur exacte : ${esc(x.error.message||"Erreur inconnue")}</p>${x.error.code?`<p class="mu">Code : ${esc(x.error.code)}</p>`:""}${x.error.details?`<p class="mu">Détails : ${esc(x.error.details)}</p>`:""}${x.error.hint?`<p class="mu">Indication : ${esc(x.error.hint)}</p>`:""}</div>`).join("");
 $("#gb").innerHTML=`<div class="card" style="max-width:820px"><div class="tbr" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Essais départementaux</h3><button class="btn pr" onclick="esNew()">${ic("plus",16)} Nouvel essai</button></div><p class="mu">Créez autant d’essais que nécessaire. Pour chacun, désignez le chef de chaque centre puis ouvrez l’essai : la liste des candidats de chaque centre est alors figée et chaque candidat reçoit un code unique dans toute l’IEF. Les centres sont classés alphabétiquement, puis les candidats par nom et prénom : les codes se suivent sans intervalle d’un centre au suivant.</p>${ESMS?`<p class="err"><b>Erreur lors du chargement des essais départementaux :</b></p>${esErrorHtml}`:""}</div>`
-+(ESS.length?ESS.map(e=>`<div class="card" style="max-width:820px;margin-top:14px"><div class="tbr" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(esTitre(e))}</h3><span class="mu">Année ${e.annee}-${e.annee+1}</span></div>${esPill(e)}<button class="btn" onclick="FL.es=${e.id};FL.esq='';geEs()">Gérer</button></div></div>`).join(""):(ESMS?"":`<div style="max-width:820px">${empty("Aucun essai","Créez votre premier essai départemental avec le bouton « Nouvel essai ».","","school")}</div>`))
-+(ESJ.length?`<div class="card" style="max-width:820px;margin-top:14px"><h3 style="margin-top:0">Derniers changements</h3>${ESJ.map(x=>`<div class="tbr" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.essai_nom||"")} · ${ES_ACT[x.action]||esc(x.action)}</b><span class="mu">${new Date(x.le).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})} · ${esc(x.login||"")}${x.detail?" · "+esc(x.detail):""}</span></div>`).join("")}</div>`:"")}
++(ESS.length?ESS.map(e=>`<div class="card" style="max-width:820px;margin-top:14px"><div class="tbr" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(esTitre(e))}</h3><span class="mu">Année ${e.annee}-${e.annee+1}</span></div>${esPill(e)}<button class="btn" onclick="FL.es=${e.id};FL.esq='';geEs()">Gérer</button></div></div>`).join(""):(ESMS?"":`<div style="max-width:820px">${empty("Aucun essai","Créez votre premier essai départemental avec le bouton « Nouvel essai ».","","school")}</div>`))}
 async function esNew(){if(esOff())return;
 const n=ESS.filter(e=>e.annee==ANNEE).length+1,d0=new Date().toISOString().slice(0,10),mn=MOIS[0]+"-01",mx=MOIS[MOIS.length-1]+"-30",dv=d0<mn?mn:d0>mx?mx:d0;
 const r=await modal({t:"Nouvel essai départemental",b:`<label>Nom</label><input id="esn" value="ESSAI DÉPARTEMENTAL N°${n}" autocomplete="off"><label>Date de l’essai</label><input id="esd" type="date" min="${mn}" max="${mx}" value="${dv}">`,ok:"Créer",val:m=>{const nm=m.querySelector("#esn").value.trim().toUpperCase(),d=m.querySelector("#esd").value;if(nm.length<3)throw"Donnez un nom à l’essai.";if(!d)throw"Choisissez la date de l’essai.";return{nm,d}}});
