@@ -1233,10 +1233,18 @@ if(abs.length){
  y=doc.lastAutoTable.finalY+7;
 }else{titre("II. LISTE DES CANDIDATS ABSENTS",true);pTx(doc,"Aucun candidat absent.",14,y,{s:9});y+=8}
 if(y>H-85){doc.addPage();y=20}
-titre("III. OBSERVATIONS ET INCIDENTS",true);
+titre("III. STATISTIQUES DES ÉCOLES",true);
+const grp=new Map();
+R.forEach(r=>{const nom=String(r.ecole||"École non renseignée").trim()||"École non renseignée";if(!grp.has(nom))grp.set(nom,{nom,presents:0,admis:0});const z=grp.get(nom);if(!r.absent){z.presents++;if(estAdmis(mcN(r),mcRegleMois()))z.admis++}});
+const statsEcoles=[...grp.values()].map(z=>({...z,taux:z.presents?z.admis*100/z.presents:0})).sort((a,b)=>b.taux-a.taux||b.admis-a.admis||a.nom.localeCompare(b.nom,"fr"));
+let rang=0,precedent=null;
+statsEcoles.forEach((z,i)=>{if(precedent===null||z.taux!==precedent)rang=i+1;z.rang=rang;precedent=z.taux});
+doc.autoTable({startY:y,head:[["Rang","Écoles","Présents","Admis","Taux"]],body:statsEcoles.map(z=>[String(z.rang),pt(z.nom),String(z.presents),String(z.admis),pct(z.admis,z.presents)]),theme:"grid",rowPageBreak:"avoid",margin:{left:14,right:14},styles:{fontSize:8.5,cellPadding:2,halign:"center",valign:"middle",textColor:20},headStyles:{fillColor:[228,243,234],textColor:20,fontStyle:"bold"},columnStyles:{0:{cellWidth:17},1:{halign:"left"},2:{cellWidth:23},3:{cellWidth:20},4:{cellWidth:25}}});
+y=doc.lastAutoTable.finalY+8;
+if(y>H-60){doc.addPage();y=20}
+titre("IV. OBSERVATIONS ET INCIDENTS",true);
 doc.setFont("helvetica","normal");doc.setFontSize(9);
-const obs=doc.splitTextToSize(pt(v.obs||"Aucun incident signalé."),W-28);doc.text(obs,14,y);y+=Math.max(7,obs.length*4.5)+5;
-for(let i=0;i<5;i++){doc.setDrawColor(130);doc.setLineDash([1,1],0);doc.line(14,y+i*7,W-14,y+i*7)}doc.setLineDash([],0);y+=43;
+const obs=doc.splitTextToSize(pt(v.obs||"Aucun incident signalé."),W-28);doc.text(obs,14,y);y+=Math.max(7,obs.length*4.5)+12;
 if(y>H-35){doc.addPage();y=20}
 pTx(doc,"Le présent procès-verbal est établi pour servir et valoir ce que de droit.",14,y,{s:9});y+=12;
 pTx(doc,"Fait à Tivaouane, le "+dateRed,W/2,y,{s:10,c:1});y+=15;
