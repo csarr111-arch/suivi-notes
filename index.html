@@ -1279,6 +1279,31 @@ let demoT=0;const demoNote=()=>{const n=Date.now();if(n-demoT>5000){demoT=n;toas
 const bl=()=>{const p=Promise.resolve({data:null,error:{message:DEMO_MSG},status:403});const c=()=>p;p.eq=p.in=p.neq=p.match=p.select=p.single=p.maybeSingle=p.order=p.limit=c;return p};
 sb.from=t=>{const b=f0(t);if(demoIs())W.forEach(m=>{b[m]=()=>bl()});return b};
 sb.rpc=(n,a,o)=>demoIs()&&RW.test(n)?bl():r0(n,a,o)})();
+/* ===== Démonstration : essais départementaux fictifs (affichage seulement, rien en base) ===== */
+const DM_ESSAIS=[{essai_id:-1,nom:"ESSAI DÉPARTEMENTAL DÉMO N°1",date_essai:"2026-11-18",centre_nom:"CENTRE FICTIF DÉMO",fini:true},{essai_id:-2,nom:"ESSAI DÉPARTEMENTAL DÉMO N°2",date_essai:"2026-12-16",centre_nom:"CENTRE FICTIF DÉMO",fini:false}];
+let dmEC={};
+function dmEssai(id){const x=DM_ESSAIS.find(e=>e.essai_id==id);if(!x)return null;if(dmEC[id])return dmEC[id];
+  const R=dmRng(500-id),base=dmStudents(),moi=String(E&&E.nom||"ÉCOLE DÉMO");
+  const tous=[[moi,base],["ÉCOLE FICTIVE A",base.slice(0,24).map((s,i)=>({...s,nom:base[(i+31)%base.length].nom}))],["ÉCOLE FICTIVE B",base.slice(40,62).map((s,i)=>({...s,nom:base[(i+7)%base.length].nom}))]]
+    .flatMap(([ecole,L])=>L.map(s=>({prenom:s.prenom,nom:s.nom,sexe:s.sexe,ecole,s})))
+    .sort((a,b)=>a.nom.localeCompare(b.nom,"fr")||a.prenom.localeCompare(b.prenom,"fr"));
+  const rows=tous.map((r,i)=>{const absent=r.s.ab,saisi=x.fini||R()<.7,notes=absent||!saisi?{}:dmNotes(r.s,id==-2?.03:0,R);if(notes.ar_fr===null)delete notes.ar_fr;
+    return{code:548+i,prenom:r.prenom,nom:r.nom,sexe:r.sexe,ecole:r.ecole,centre_nom:x.centre_nom,absent:absent&&saisi,notes}});
+  return dmEC[id]={x,rows}}
+function dmEcoleRes(id){const{x,rows}=dmEssai(id),m=x.date_essai.slice(0,7),moi=String(E&&E.nom||"ÉCOLE DÉMO");
+  const eleves=rows.filter(r=>r.ecole==moi).map(r=>{const n={...r.notes,absent:r.absent},c=done(n);
+    return{...r,ecole_nom:r.ecole,complet:c,total:c?tot(n):null,moyenne:c?sc20(n):null,resultat:r.absent?"Absent":!c?"Incomplet":repeche(n,m)?"Repêché":estAdmis(n,m)?"Admis":"Non admis"}});
+  const p=eleves.filter(r=>r.complet),rep=p.filter(r=>r.resultat=="Repêché").length,dir=p.filter(r=>r.resultat=="Admis").length;
+  return{essai:{nom:x.nom,date_essai:x.date_essai,seuil_admission:5},ecole:{nom:moi},eleves,stats:{effectif:eleves.length,presents:p.length,admis:dir+rep,admis_directs:dir,repeches:rep,taux_reussite:p.length?(dir+rep)*100/p.length:null}}}
+(()=>{const r1=sb.rpc.bind(sb),H={
+  ecole_essais_disponibles:()=>DM_ESSAIS.filter(e=>e.fini),
+  ecole_resultats_essai:a=>dmEcoleRes(a.p_essai),
+  chef_mes_essais:()=>DM_ESSAIS,
+  chef_candidats:a=>{const d=dmEssai(a.p_essai);return{centre_nom:d.x.centre_nom,delibere_le:d.x.fini?d.x.date_essai:null,rows:d.rows.map(r=>({code:r.code,absent:r.absent,notes:{...r.notes}}))}},
+  chef_resultats:a=>dmEssai(a.p_essai).rows,
+  chef_fiche:a=>dmEssai(a.p_essai).rows};
+sb.rpc=(n,a,o)=>demoIs()&&H[n]?Promise.resolve({data:H[n](a||{}),error:null}):r1(n,a,o)})();
+
 /* ===== Démonstration : école fictive, exclue de tous les calculs de l'IEF (administrateur principal) ===== */
 const DEMO_LOGIN="demo",DEMO_PW="demo2026";
 const DM_GARC=["Mamadou","Ibrahima","Cheikh","Moussa","Abdoulaye","Ousmane","Modou","Pape","Alioune","Babacar","Omar","Samba","Serigne","Souleymane","Assane","Mbaye","Malick","Saliou","Idrissa","Lamine","Boubacar","Demba","Aliou","Daouda"];
